@@ -1,4 +1,4 @@
-# Buzzer Board
+# Hickpardy!
 
 A family quiz-board game: the laptop (on the TV) is the board, phones are buzzers.
 Static site on GitHub Pages; devices talk peer-to-peer via PeerJS (free public

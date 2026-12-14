@@ -1,5 +1,5 @@
 /**
- * Buzzer Board — game engine. Pure functions, no DOM, no network.
+ * Hickpardy! — game engine. Pure functions, no DOM, no network.
  *
  * The host laptop owns the one true state and runs every action through
  * reduce(). Phones only ever receive a *view* of it: publicView() strips
@@ -52,7 +52,7 @@ export function normalizeGame(raw) {
   }
 
   if (errors.length) throw new Error(errors.join('\n'));
-  return { title: str(raw.title) || 'Quiz Night', rounds, final };
+  return { title: str(raw.title) || 'Hickpardy!', rounds, final };
 }
 
 /**

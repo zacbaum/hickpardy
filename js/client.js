@@ -48,7 +48,7 @@ function renderJoin(message = '') {
   const last = JSON.parse(localStorage.getItem('bb-last') || '{}');
   app.innerHTML = `
     <form class="join card" id="joinForm">
-      <h1>Buzzer Board</h1>
+      <h1>Hickpardy!</h1>
       <label>Room code<input id="code" autocomplete="off" autocapitalize="characters" maxlength="4" value="${esc(params.get('room') || '')}" required></label>
       <label>Your name (or team name)<input id="name" maxlength="24" value="${esc(last.name || '')}" required></label>
       <label class="check"><input type="checkbox" id="qm"> I'm the quizmaster</label>

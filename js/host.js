@@ -129,7 +129,7 @@ async function renderSetup() {
   try { list = await (await fetch('games/index.json', { cache: 'no-store' })).json(); } catch { /* offline */ }
   app.innerHTML = `
     <div class="setup">
-      <h1>Buzzer Board</h1>
+      <h1>Hickpardy!</h1>
       ${saved && saved.state.phase !== 'over' ? `
         <section class="card">
           <h2>Resume</h2>

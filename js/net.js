@@ -1,5 +1,5 @@
 /**
- * Buzzer Board — PeerJS transport. The host laptop registers a peer id
+ * Hickpardy! — PeerJS transport. The host laptop registers a peer id
  * derived from the room code; phones connect to it. Uses the free public
  * PeerJS broker for signalling, so every device needs internet access.
  *

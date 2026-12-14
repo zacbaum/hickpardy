@@ -9,7 +9,7 @@ const P = (id) => ({ role: 'player', id });
 const game = (extra = {}) => ({
   title: 'T',
   rounds: [{ name: 'R1', categories: [
-    { name: 'A', clues: [{ value: 100, clue: 'a1', answer: 'A1' }, { value: 200, clue: 'a2', answer: 'A2', doubleDown: true }] },
+    { name: 'A', clues: [{ value: 100, clue: 'a1', answer: 'A1' }, { value: 200, clue: 'a2', answer: 'A2', dailyDouble: true }] },
   ] }],
   final: { category: 'F', clue: 'fc', answer: 'FA' },
   ...extra,
@@ -68,7 +68,7 @@ test('everyone wrong ends the clue', () => {
   assert.equal(s.phase, 'answer');
 });
 
-test('double down: only the chooser wagers, bounded by max(score, top value)', () => {
+test('daily double: only the chooser wagers, bounded by max(score, top value)', () => {
   let s = reduce(setup(), { type: 'pick', c: 0, i: 1 }, HOST);
   assert.equal(s.phase, 'wager');
   assert.equal(publicView(s).current.clue, null, 'clue hidden while wagering');
@@ -76,15 +76,15 @@ test('double down: only the chooser wagers, bounded by max(score, top value)', (
   assert.equal(reduce(s, { type: 'wager', amount: 201 }, P('a')), s, 'over max rejected');
   s = reduce(s, { type: 'wager', amount: 200 }, P('a'));
   assert.equal(s.phase, 'clue');
-  assert.equal(reduce(s, { type: 'buzz' }, P('b')), s, 'no buzzing on a double down');
+  assert.equal(reduce(s, { type: 'buzz' }, P('b')), s, 'no buzzing on a daily double');
   s = reduce(s, { type: 'judge', correct: true }, HOST);
   assert.equal(s.players[0].score, 200);
 });
 
-test('random double downs are placed when requested and never on row 1', () => {
-  const g = { rounds: [{ doubleDowns: 2, categories: [0, 1, 2].map((c) => ({ name: `C${c}`, clues: [100, 200, 300].map((v) => ({ value: v, clue: 'q', answer: 'a' })) })) }] };
+test('random daily doubles are placed when requested and never on row 1', () => {
+  const g = { rounds: [{ dailyDoubles: 2, categories: [0, 1, 2].map((c) => ({ name: `C${c}`, clues: [100, 200, 300].map((v) => ({ value: v, clue: 'q', answer: 'a' })) })) }] };
   const s = newState(g);
-  const flags = s.game.rounds[0].categories.flatMap((c) => c.clues.map((q, i) => (q.doubleDown ? i : -1))).filter((i) => i >= 0);
+  const flags = s.game.rounds[0].categories.flatMap((c) => c.clues.map((q, i) => (q.dailyDouble ? i : -1))).filter((i) => i >= 0);
   assert.equal(flags.length, 2);
   assert.ok(flags.every((i) => i > 0));
 });
@@ -93,7 +93,7 @@ test('public view never leaks answers; qm view does', () => {
   const s = reduce(setup(), { type: 'pick', c: 0, i: 0 }, HOST);
   assert.equal(publicView(s).current.answer, null);
   assert.equal(qmView(s).current.answer, 'A1');
-  assert.ok(!JSON.stringify(publicView(s)).includes('doubleDown":true'));
+  assert.ok(!JSON.stringify(publicView(s)).includes('dailyDouble":true'));
 });
 
 test('full final flow: eligibility, secret wagers, reveal order, scoring', () => {

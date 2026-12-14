@@ -36,18 +36,18 @@ export function normalizeGame(raw) {
         if (!Number.isInteger(q.value) || q.value <= 0) errors.push(`${qw}: "value" must be a positive whole number.`);
         if (!str(q.clue)) errors.push(`${qw}: missing "clue".`);
         if (!str(q.answer)) errors.push(`${qw}: missing "answer".`);
-        return { value: q.value, clue: str(q.clue), answer: str(q.answer), doubleDown: q.doubleDown === true };
+        return { value: q.value, clue: str(q.clue), answer: str(q.answer), dailyDouble: q.dailyDouble === true };
       });
       return { name: str(c.name), clues };
     });
-    const doubleDowns = r.doubleDowns === undefined ? 0 : r.doubleDowns;
-    if (!Number.isInteger(doubleDowns) || doubleDowns < 0) errors.push(`${where}: "doubleDowns" must be a whole number.`);
-    return { name: str(r.name) || `Round ${ri + 1}`, categories, doubleDowns };
+    const dailyDoubles = r.dailyDoubles === undefined ? 0 : r.dailyDoubles;
+    if (!Number.isInteger(dailyDoubles) || dailyDoubles < 0) errors.push(`${where}: "dailyDoubles" must be a whole number.`);
+    return { name: str(r.name) || `Round ${ri + 1}`, categories, dailyDoubles };
   });
 
   let final = null;
   if (raw.final !== undefined && raw.final !== null) {
-    final = { category: str(raw.final.category), clue: str(raw.final.clue), answer: str(raw.final.answer) };
+    final = { name: str(raw.final.name) || 'Final Round', category: str(raw.final.category), clue: str(raw.final.clue), answer: str(raw.final.answer) };
     if (!final.category || !final.clue || !final.answer) errors.push('"final" needs "category", "clue" and "answer".');
   }
 
@@ -56,19 +56,19 @@ export function normalizeGame(raw) {
 }
 
 /**
- * Place random Double Down tiles in rounds that ask for them via
- * "doubleDowns": N and don't already flag any clue by hand. Never on the
+ * Place random Daily Double tiles in rounds that ask for them via
+ * "dailyDoubles": N and don't already flag any clue by hand. Never on the
  * first (cheapest) row, matching the usual feel of the format.
  */
-function placeDoubleDowns(game, rng) {
+function placeDailyDoubles(game, rng) {
   for (const r of game.rounds) {
-    const flagged = r.categories.some((c) => c.clues.some((q) => q.doubleDown));
-    if (flagged || r.doubleDowns === 0) continue;
+    const flagged = r.categories.some((c) => c.clues.some((q) => q.dailyDouble));
+    if (flagged || r.dailyDoubles === 0) continue;
     const spots = [];
     r.categories.forEach((c, ci) => c.clues.forEach((_, qi) => { if (qi > 0 || c.clues.length === 1) spots.push([ci, qi]); }));
-    for (let n = 0; n < r.doubleDowns && spots.length; n++) {
+    for (let n = 0; n < r.dailyDoubles && spots.length; n++) {
       const [ci, qi] = spots.splice(Math.floor(rng() * spots.length), 1)[0];
-      r.categories[ci].clues[qi].doubleDown = true;
+      r.categories[ci].clues[qi].dailyDouble = true;
     }
   }
 }
@@ -79,7 +79,7 @@ function placeDoubleDowns(game, rng) {
 
 export function newState(rawGame, rng = Math.random) {
   const game = normalizeGame(rawGame);
-  placeDoubleDowns(game, rng);
+  placeDailyDoubles(game, rng);
   return {
     v: 1,
     game,
@@ -88,7 +88,7 @@ export function newState(rawGame, rng = Math.random) {
     used: [], // "round.cat.clue" keys
     players: [], // { id, name, score }
     chooser: null,
-    current: null, // { c, i, value, doubleDown, buzzed, wrong[], wager, player }
+    current: null, // { c, i, value, dailyDouble, buzzed, wrong[], wager, player }
     final: null, // { eligible[], wagers{}, answers{}, order[], idx, judged{} }
   };
 }
@@ -101,8 +101,8 @@ export function roundComplete(s) {
   return roundOf(s).categories.every((c, ci) => c.clues.every((_, i) => s.used.includes(key(s, ci, i))));
 }
 
-/** Largest wager allowed on a Double Down: your score, or the round's top value if that's more. */
-export function maxDoubleDownWager(s, id) {
+/** Largest wager allowed on a Daily Double: your score, or the round's top value if that's more. */
+export function maxDailyDoubleWager(s, id) {
   const top = Math.max(...roundOf(s).categories.flatMap((c) => c.clues.map((q) => q.value)));
   return Math.max(player(s, id)?.score ?? 0, top);
 }
@@ -179,25 +179,25 @@ export function reduce(state, action, actor) {
       const q = roundOf(s).categories[action.c]?.clues[action.i];
       if (!q || s.used.includes(key(s, action.c, action.i))) return state;
       s.used.push(key(s, action.c, action.i));
-      const dd = q.doubleDown && s.chooser != null && player(s, s.chooser);
-      s.current = { c: action.c, i: action.i, value: q.value, doubleDown: !!dd, buzzed: null, wrong: [], wager: null, player: dd ? s.chooser : null };
+      const dd = q.dailyDouble && s.chooser != null && player(s, s.chooser);
+      s.current = { c: action.c, i: action.i, value: q.value, dailyDouble: !!dd, buzzed: null, wrong: [], wager: null, player: dd ? s.chooser : null };
       s.phase = dd ? 'wager' : 'clue';
       return s;
     }
 
     case 'wager': {
-      // The Double Down player sets their wager (the quizmaster may enter it for them).
+      // The Daily Double player sets their wager (the quizmaster may enter it for them).
       if (s.phase !== 'wager') return state;
       if (!isControl && actor.id !== cur.player) return state;
       const amt = action.amount;
-      if (!Number.isInteger(amt) || amt < 0 || amt > maxDoubleDownWager(s, cur.player)) return state;
+      if (!Number.isInteger(amt) || amt < 0 || amt > maxDailyDoubleWager(s, cur.player)) return state;
       cur.wager = amt;
       s.phase = 'clue';
       return s;
     }
 
     case 'buzz': {
-      if (s.phase !== 'clue' || !me || cur.doubleDown || cur.buzzed) return state;
+      if (s.phase !== 'clue' || !me || cur.dailyDouble || cur.buzzed) return state;
       if (cur.wrong.includes(me.id)) return state;
       cur.buzzed = me.id;
       return s;
@@ -211,17 +211,17 @@ export function reduce(state, action, actor) {
 
     case 'judge': {
       if (s.phase !== 'clue') return state;
-      const who = cur.doubleDown ? cur.player : cur.buzzed;
+      const who = cur.dailyDouble ? cur.player : cur.buzzed;
       const p = who && player(s, who);
       if (!p) return state;
-      const delta = cur.doubleDown ? cur.wager : cur.value;
+      const delta = cur.dailyDouble ? cur.wager : cur.value;
       if (action.correct) {
         p.score += delta;
         s.chooser = p.id;
         s.phase = 'answer';
       } else {
         p.score -= delta;
-        if (cur.doubleDown) {
+        if (cur.dailyDouble) {
           s.phase = 'answer';
         } else {
           cur.wrong.push(p.id);
@@ -345,6 +345,7 @@ function baseView(s, full) {
     roundName: r.name,
     roundCount: s.game.rounds.length,
     hasFinal: !!s.game.final,
+    finalName: s.game.final?.name ?? 'Final Round',
     roundComplete: roundComplete(s),
     players: s.players.map((p) => ({ ...p })),
     chooser: s.chooser,
@@ -353,7 +354,7 @@ function baseView(s, full) {
       clues: c.clues.map((q, i) => ({
         value: q.value,
         used: s.used.includes(key(s, ci, i)),
-        ...(full ? { doubleDown: q.doubleDown } : {}),
+        ...(full ? { dailyDouble: q.dailyDouble } : {}),
       })),
     })),
     current: null,
@@ -365,12 +366,12 @@ function baseView(s, full) {
     const q = r.categories[cur.c].clues[cur.i];
     v.current = {
       c: cur.c, i: cur.i, value: cur.value, category: r.categories[cur.c].name,
-      doubleDown: cur.doubleDown, player: cur.player, wager: cur.wager,
+      dailyDouble: cur.dailyDouble, player: cur.player, wager: cur.wager,
       buzzed: cur.buzzed, wrong: [...cur.wrong],
       clue: s.phase === 'wager' && !full ? null : q.clue,
       answer: s.phase === 'answer' || full ? q.answer : null,
     };
-    if (cur.doubleDown) v.current.maxWager = maxDoubleDownWager(s, cur.player);
+    if (cur.dailyDouble) v.current.maxWager = maxDailyDoubleWager(s, cur.player);
   }
 
   if (s.final && s.game.final) {

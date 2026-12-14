@@ -7,7 +7,7 @@
  */
 import { newState, reduce, publicView, qmView } from './engine.js';
 import { hostRoom, randomCode } from './net.js';
-import { esc, renderFinalReveal, standingsHtml } from './ui.js';
+import { esc, money, renderFinalReveal, standingsHtml } from './ui.js';
 
 const SAVE_KEY = 'bb-host';
 const app = document.getElementById('app');
@@ -132,7 +132,6 @@ async function renderSetup() {
 /* ---------------- game screens ---------------- */
 
 const nameOf = (id) => state.players.find((p) => p.id === id)?.name ?? '?';
-const money = (n) => (n < 0 ? `−${Math.abs(n)}` : `${n}`);
 
 function scoreboard() {
   const online = connectedIds();
@@ -150,7 +149,7 @@ function render() {
   if (!state) return;
   const v = publicView(state);
   const joinUrl = new URL(`./?room=${code}`, location.href).href;
-  const header = `<header><span>${esc(v.title)}</span><span>${esc(v.phase === 'lobby' ? '' : v.phase.startsWith('final') || v.phase === 'over' ? 'Final Round' : v.roundName)}</span><span class="room">Room <b>${code}</b>${qmNames().length ? ` · QM: ${esc(qmNames().join(', '))}` : ' · no quizmaster phone'}</span></header>`;
+  const header = `<header><span>${esc(v.title)}</span><span>${esc(v.phase === 'lobby' ? '' : v.phase.startsWith('final') || v.phase === 'over' ? v.finalName : v.roundName)}</span><span class="room">Room <b>${code}</b>${qmNames().length ? ` · QM: ${esc(qmNames().join(', '))}` : ' · no quizmaster phone'}</span></header>`;
   let body = '';
   let ctl = '';
   const cur = v.current;
@@ -158,10 +157,15 @@ function render() {
   switch (v.phase) {
     case 'lobby':
       body = `<div class="lobby">
-        <p>Join on your phone at</p>
-        <p class="url">${esc(joinUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))}</p>
-        <p>with room code</p>
-        <p class="code">${code}</p>
+        <div class="join-row">
+          <div class="qr">${qrSvg(joinUrl)}<p>Scan to join</p></div>
+          <div>
+            <p>or go to</p>
+            <p class="url">${esc(joinUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))}</p>
+            <p>with room code</p>
+            <p class="code">${code}</p>
+          </div>
+        </div>
         <div class="joined">${v.players.map((p) => `<span class="chip">${esc(p.name)} <button data-remove="${esc(p.id)}" title="Remove">×</button></span>`).join('') || '<em>Waiting for players…</em>'}</div>
       </div>`;
       ctl = controls(v.players.length ? [['start', 'Start game']] : []);
@@ -173,42 +177,42 @@ function render() {
         ${boardRows(v)}
       </div>
       <p class="hint">${v.roundComplete ? 'Round complete!' : `<b>${esc(nameOf(v.chooser))}</b> picks the next clue`}</p>`;
-      ctl = controls([['nextRound', v.round + 1 < v.roundCount ? 'Next round →' : v.hasFinal ? 'Final round →' : 'End game']]);
+      ctl = controls([['nextRound', v.round + 1 < v.roundCount ? 'Next round →' : v.hasFinal ? `${v.finalName} →` : 'End game']]);
       break;
 
     case 'wager':
-      body = `<div class="clue"><div class="dd">DOUBLE DOWN!</div>
-        <p class="sub">${esc(cur.category)} · ${esc(nameOf(cur.player))} is choosing a wager (up to ${cur.maxWager})</p></div>`;
+      body = `<div class="clue"><div class="dd">DAILY DOUBLE!</div>
+        <p class="sub">${esc(cur.category)} · ${esc(nameOf(cur.player))} is choosing a wager (up to ${money(cur.maxWager)})</p></div>`;
       break;
 
     case 'clue': {
-      const status = cur.doubleDown
-        ? `${esc(nameOf(cur.player))} wagered <b>${cur.wager}</b>`
+      const status = cur.dailyDouble
+        ? `${esc(nameOf(cur.player))} wagered <b>${money(cur.wager)}</b>`
         : cur.buzzed ? `<span class="buzzed">🔔 ${esc(nameOf(cur.buzzed))}</span>`
           : `<span class="open">Buzzers open</span>${cur.wrong.length ? ` · out: ${cur.wrong.map((id) => esc(nameOf(id))).join(', ')}` : ''}`;
-      body = `<div class="clue"><p class="sub">${esc(cur.category)} · ${cur.doubleDown ? 'Double Down' : cur.value}</p>
+      body = `<div class="clue"><p class="sub">${esc(cur.category)} · ${cur.dailyDouble ? 'Daily Double' : money(cur.value)}</p>
         <p class="text">${esc(cur.clue)}</p><p class="status">${status}</p></div>`;
-      const who = cur.doubleDown || cur.buzzed;
+      const who = cur.dailyDouble || cur.buzzed;
       ctl = controls([...(who ? [['correct', '✓ Correct (C)'], ['wrong', '✗ Wrong (X)']] : []),
         ...(cur.buzzed ? [['clearBuzz', 'Clear buzz']] : []), ['reveal', 'Reveal answer (R)']]);
       break;
     }
 
     case 'answer':
-      body = `<div class="clue"><p class="sub">${esc(cur.category)} · ${cur.doubleDown ? 'Double Down' : cur.value}</p>
+      body = `<div class="clue"><p class="sub">${esc(cur.category)} · ${cur.dailyDouble ? 'Daily Double' : money(cur.value)}</p>
         <p class="text small">${esc(cur.clue)}</p><p class="answer">${esc(cur.answer)}</p></div>`;
       ctl = controls([['continue', 'Back to board (Space)']]);
       break;
 
     case 'finalWager':
-      body = `<div class="clue"><p class="sub">Final Round</p><p class="text">${esc(v.final.category)}</p>
+      body = `<div class="clue"><p class="sub">${esc(v.finalName)}</p><p class="text">${esc(v.final.category)}</p>
         <p class="status">Wagers in: ${v.final.wagered.length} / ${v.final.eligible.length}
         ${v.final.eligible.length < v.players.length ? `<br><small>Only players above zero take part.</small>` : ''}</p></div>`;
       ctl = controls([['finalShowClue', 'Show clue']]);
       break;
 
     case 'finalClue':
-      body = `<div class="clue"><p class="sub">Final Round · ${esc(v.final.category)}</p><p class="text">${esc(v.final.clue)}</p>
+      body = `<div class="clue"><p class="sub">${esc(v.finalName)} · ${esc(v.final.category)}</p><p class="text">${esc(v.final.clue)}</p>
         <p class="status">Answers in: ${v.final.answered.length} / ${v.final.eligible.length}</p></div>`;
       ctl = controls([['finalLock', 'Lock answers & reveal']]);
       break;
@@ -229,6 +233,15 @@ function render() {
   app.innerHTML = `${header}<main>${body}</main>${v.phase === 'lobby' ? '' : scoreboard()}${ctl}`;
 }
 
+/** QR code (SVG) for the join link, room code included. Vendored qrcode-generator (global). */
+function qrSvg(url) {
+  if (typeof window.qrcode !== 'function') return '';
+  const qr = window.qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'QR code to join the game' });
+}
+
 function boardRows(v) {
   const rows = Math.max(...v.board.map((c) => c.clues.length));
   let html = '';
@@ -236,7 +249,7 @@ function boardRows(v) {
     for (let c = 0; c < v.board.length; c++) {
       const q = v.board[c].clues[i];
       html += !q ? '<div></div>' : q.used ? '<div class="tile used"></div>'
-        : `<button class="tile" data-pick="${c},${i}">${q.value}</button>`;
+        : `<button class="tile" data-pick="${c},${i}">${money(q.value)}</button>`;
     }
   }
   return html;

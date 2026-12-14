@@ -5,7 +5,7 @@
  * host sent and sends actions back.
  */
 import { joinRoom, normalizeCode } from './net.js';
-import { esc, renderFinalReveal, standingsHtml } from './ui.js';
+import { esc, money, renderFinalReveal, standingsHtml } from './ui.js';
 
 const app = document.getElementById('app');
 const SESSION = 'bb-session';
@@ -107,7 +107,7 @@ function render() {
 function header(extra = '') {
   const me = view.players.find((p) => p.id === myId);
   return `<header class="phead"><span>${esc(session.name)}${role === 'qm' ? ' · Quizmaster' : ''}</span>
-    ${me ? `<b class="${me.score < 0 ? 'neg' : ''}">${me.score}</b>` : ''}${extra}</header>`;
+    ${me ? `<b class="${me.score < 0 ? 'neg' : ''}">${money(me.score)}</b>` : ''}${extra}</header>`;
 }
 
 function wagerForm(max, id, label) {
@@ -134,12 +134,12 @@ function renderPlayer() {
       break;
     case 'wager':
       body = cur.player === myId
-        ? wagerForm(cur.maxWager, 'dd', `<b>Double Down!</b> ${esc(cur.category)}. Wager up to ${cur.maxWager}.`)
-        : `<p class="msg">${esc(nameOf(cur.player))} hit a Double Down!</p>`;
+        ? wagerForm(cur.maxWager, 'dd', `<b>Daily Double!</b> ${esc(cur.category)}. Wager up to ${money(cur.maxWager)}.`)
+        : `<p class="msg">${esc(nameOf(cur.player))} hit a Daily Double!</p>`;
       break;
     case 'clue':
-      if (cur.doubleDown) {
-        body = `<p class="msg">${cur.player === myId ? 'Your Double Down — answer out loud!' : `${esc(nameOf(cur.player))} is answering…`}</p>`;
+      if (cur.dailyDouble) {
+        body = `<p class="msg">${cur.player === myId ? 'Your Daily Double — answer out loud!' : `${esc(nameOf(cur.player))} is answering…`}</p>`;
       } else if (cur.buzzed === myId) {
         body = `<div class="buzzer won">YOU'RE IN!<small>Answer now</small></div>`;
       } else if (cur.buzzed) {
@@ -152,9 +152,9 @@ function renderPlayer() {
       break;
     case 'finalWager': {
       const f = v.final;
-      if (!f.eligible.includes(myId)) body = `<p class="msg">Final Round: ${esc(f.category)}<br><small>Only players above zero take part — enjoy the show!</small></p>`;
+      if (!f.eligible.includes(myId)) body = `<p class="msg">${esc(v.finalName)}: ${esc(f.category)}<br><small>Only players above zero take part — enjoy the show!</small></p>`;
       else if (f.wagered.includes(myId)) body = `<p class="msg">Wager locked in ✓<br><small>Waiting for the clue…</small></p>`;
-      else body = wagerForm(Math.max(0, me.score), 'final', `<b>Final Round:</b> ${esc(f.category)}<br>Wager 0 – ${Math.max(0, me.score)}`);
+      else body = wagerForm(Math.max(0, me.score), 'final', `<b>${esc(v.finalName)}:</b> ${esc(f.category)}<br>Wager $0 – ${money(Math.max(0, me.score))}`);
       break;
     }
     case 'finalClue': {
@@ -198,17 +198,17 @@ function renderQM() {
           ${miniRows(v)}
         </div>
         <label class="small">Picking: <select id="chooser">${v.players.map((p) => `<option value="${esc(p.id)}" ${p.id === v.chooser ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-        ${qmButtons([['nextRound', v.round + 1 < v.roundCount ? 'Next round →' : v.hasFinal ? 'Final round →' : 'End game', v.roundComplete ? 'go' : '']])}`;
+        ${qmButtons([['nextRound', v.round + 1 < v.roundCount ? 'Next round →' : v.hasFinal ? `${v.finalName} →` : 'End game', v.roundComplete ? 'go' : '']])}`;
       break;
     case 'wager':
-      body = `<p class="qcat">${esc(cur.category)} · DOUBLE DOWN</p>
-        <p>${esc(nameOf(cur.player))} is wagering on their phone (max ${cur.maxWager}).</p>
+      body = `<p class="qcat">${esc(cur.category)} · DAILY DOUBLE</p>
+        <p>${esc(nameOf(cur.player))} is wagering on their phone (max ${money(cur.maxWager)}).</p>
         <p class="qclue">${esc(cur.clue)}</p><p class="qanswer">${esc(cur.answer)}</p>
         ${wagerForm(cur.maxWager, 'qmdd', 'Or enter it for them:')}`;
       break;
     case 'clue': {
-      const who = cur.doubleDown ? cur.player : cur.buzzed;
-      body = `<p class="qcat">${esc(cur.category)} · ${cur.doubleDown ? `Double Down (${cur.wager})` : cur.value}</p>
+      const who = cur.dailyDouble ? cur.player : cur.buzzed;
+      body = `<p class="qcat">${esc(cur.category)} · ${cur.dailyDouble ? `Daily Double (${money(cur.wager)})` : money(cur.value)}</p>
         <p class="qclue">${esc(cur.clue)}</p>
         <p class="qanswer">${esc(cur.answer)}</p>
         <p class="qwho">${who ? `🔔 <b>${esc(nameOf(who))}</b>` : 'Buzzers open…'}${cur.wrong.length ? `<br><small>Out: ${cur.wrong.map((id) => esc(nameOf(id))).join(', ')}</small>` : ''}</p>
@@ -221,8 +221,8 @@ function renderQM() {
     case 'finalWager':
     case 'finalClue': {
       const f = v.final;
-      const rows = f.eligible.map((id) => `<li>${esc(nameOf(id))}: wager ${f.wagers[id] ?? '—'}${v.phase === 'finalClue' ? ` · “${esc(f.answers[id] || '…')}”` : ''}</li>`).join('');
-      body = `<p class="qcat">Final · ${esc(f.category)}</p><p class="qclue">${esc(f.clue)}</p><p class="qanswer">${esc(f.answer)}</p><ul>${rows}</ul>
+      const rows = f.eligible.map((id) => `<li>${esc(nameOf(id))}: wager ${f.wagers[id] === undefined ? '—' : money(f.wagers[id])}${v.phase === 'finalClue' ? ` · “${esc(f.answers[id] || '…')}”` : ''}</li>`).join('');
+      body = `<p class="qcat">${esc(v.finalName)} · ${esc(f.category)}</p><p class="qclue">${esc(f.clue)}</p><p class="qanswer">${esc(f.answer)}</p><ul>${rows}</ul>
         ${qmButtons(v.phase === 'finalWager' ? [['finalShowClue', 'Show clue', 'go']] : [['finalLock', 'Lock answers & reveal', 'go']])}`;
       break;
     }
@@ -249,7 +249,7 @@ function miniRows(v) {
     for (let c = 0; c < v.board.length; c++) {
       const q = v.board[c].clues[i];
       html += !q ? '<div></div>' : q.used ? '<div class="tile used"></div>'
-        : `<button class="tile" data-pick="${c},${i}">${q.value}${q.doubleDown ? '★' : ''}</button>`;
+        : `<button class="tile" data-pick="${c},${i}">${q.value}${q.dailyDouble ? '★' : ''}</button>`;
     }
   }
   return html;

@@ -10,14 +10,14 @@ Live: https://zacbaum.github.io/buzzer-board/
 
 1. **Laptop → TV:** open `/host.html`, pick a game (or load a JSON file from the laptop), **Create room**.
 2. **Players:** open the site on a phone, enter the 4-letter room code and a name (a team can share one phone under a team name).
-3. **Quizmaster:** joins the same way with **I'm the quizmaster** ticked. Their phone shows the answer, the board (★ = Double Down), ✓/✗ buttons and score adjustments. The TV never shows answers until they're revealed.
+3. **Quizmaster:** joins the same way with **I'm the quizmaster** ticked. Their phone shows the answer, the board (★ = Daily Double), ✓/✗ buttons and score adjustments. The TV never shows answers until they're revealed.
 4. Laptop fallback: click tiles, use the small control bar, or keys **C** correct · **X** wrong · **R** reveal · **Space** continue. Click a score to edit it.
 
 Rules as implemented:
 - Buzzers are live as soon as a clue shows; first buzz to reach the laptop wins.
 - Wrong answer: lose the value, locked out, buzzers reopen for everyone else.
 - Correct answer: gain the value and pick next. Next round starts with the lowest score picking.
-- Double Down: only the picker answers; wager up to their score or the round's top value, whichever is more.
+- Daily Double: only the picker answers; wager up to their score or the round's top value, whichever is more.
 - Final Round: players above zero wager secretly on their phones, type answers, revealed lowest score first.
 
 If the laptop refreshes, choose **Resume game** — same room code; phones reconnect by themselves within ~20s.
@@ -34,22 +34,24 @@ and use the file picker (keeps the answers off the public repo).
   "rounds": [
     {
       "name": "Round 1",
-      "doubleDowns": 1,
+      "dailyDoubles": 1,
       "categories": [
         { "name": "Animals", "clues": [
           { "value": 100, "clue": "Shown on the TV", "answer": "Shown to the quizmaster" },
-          { "value": 200, "clue": "...", "answer": "...", "doubleDown": true }
+          { "value": 200, "clue": "...", "answer": "...", "dailyDouble": true }
         ]}
       ]
     }
   ],
-  "final": { "category": "Holidays", "clue": "...", "answer": "..." }
+  "final": { "name": "Final Round", "category": "Holidays", "clue": "...", "answer": "..." }
 }
 ```
 
 - Any number of rounds, categories and clues; values are whatever you set per clue.
-- `doubleDowns: N` places N random Double Downs (never on the first row) unless you flag clues with `"doubleDown": true` yourself.
-- `final` is optional.
+- `dailyDoubles: N` places N random Daily Doubles (never on the first row) unless you flag clues with `"dailyDouble": true` yourself.
+- `final` is optional; its `name` (default "Final Round") is what the screens call it. Round `name`s and the game `title` are shown on the TV too.
+
+Join screen shows a QR code (vendored [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT) that opens the phone page with the room code filled in.
 
 ## Dev
 

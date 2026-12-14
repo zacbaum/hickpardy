@@ -4,7 +4,7 @@ A family quiz-board game: the laptop (on the TV) is the board, phones are buzzer
 Static site on GitHub Pages; devices talk peer-to-peer via PeerJS (free public
 broker), so every device needs internet.
 
-Live: https://zacbaum.github.io/buzzer-board/
+Live: https://zacbaum.github.io/hickpardy/
 
 ## Playing
 

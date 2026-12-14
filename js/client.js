@@ -1,0 +1,325 @@
+/**
+ * Phone screen: join form, then either the player buzzer / wager / Final
+ * answer pad, or the quizmaster's controller (answers + judging).
+ * Holds no game state of its own — it just renders the latest view the
+ * host sent and sends actions back.
+ */
+import { joinRoom, normalizeCode } from './net.js';
+import { esc, renderFinalReveal, standingsHtml } from './ui.js';
+
+const app = document.getElementById('app');
+const SESSION = 'bb-session';
+
+// Per-tab id so several tabs can test as different players; the host also
+// matches by name, so a phone that loses its tab rejoins its old seat.
+let myId = sessionStorage.getItem('bb-id');
+if (!myId) { myId = crypto.randomUUID(); sessionStorage.setItem('bb-id', myId); }
+
+let link = null;
+let session = null; // { code, name, role }
+let view = null;
+let role = 'player';
+let buzzPending = false;
+let retryTimer = null;
+let lastHtml = '';
+let myFinalAnswer = '';
+let scoresOpen = false;
+
+// Only touch the DOM when this phone's screen actually changed, so other
+// players' actions don't wipe what you're typing.
+function paint(html) {
+  if (html === lastHtml) return;
+  lastHtml = html;
+  app.innerHTML = html;
+}
+
+const send = (action) => link?.send({ t: 'act', action });
+const nameOf = (id) => view.players.find((p) => p.id === id)?.name ?? '?';
+
+/* ---------------- join + connection ---------------- */
+
+function renderJoin(message = '') {
+  const params = new URLSearchParams(location.search);
+  const last = JSON.parse(localStorage.getItem('bb-last') || '{}');
+  app.innerHTML = `
+    <form class="join card" id="joinForm">
+      <h1>Buzzer Board</h1>
+      <label>Room code<input id="code" autocomplete="off" autocapitalize="characters" maxlength="4" value="${esc(params.get('room') || '')}" required></label>
+      <label>Your name (or team name)<input id="name" maxlength="24" value="${esc(last.name || '')}" required></label>
+      <label class="check"><input type="checkbox" id="qm"> I'm the quizmaster</label>
+      <button class="big">Join</button>
+      <p class="err">${esc(message)}</p>
+      <p class="small"><a href="host.html">Host a game on this device</a></p>
+    </form>`;
+  const codeEl = document.getElementById('code');
+  codeEl.addEventListener('input', () => { codeEl.value = normalizeCode(codeEl.value); });
+  document.getElementById('joinForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = normalizeCode(codeEl.value);
+    const name = document.getElementById('name').value.trim();
+    if (code.length !== 4 || !name) return;
+    localStorage.setItem('bb-last', JSON.stringify({ name }));
+    session = { code, name, role: document.getElementById('qm').checked ? 'qm' : 'player' };
+    sessionStorage.setItem(SESSION, JSON.stringify(session));
+    connect();
+  });
+}
+
+async function connect() {
+  clearTimeout(retryTimer);
+  if (!view) app.innerHTML = `<div class="center"><p>Connecting to room ${esc(session.code)}…</p></div>`;
+  link = await joinRoom(session.code, {
+    onOpen: () => {
+      document.body.classList.remove('lost');
+      link.send({ t: 'hello', id: myId, name: session.name, role: session.role });
+    },
+    onData: (msg) => {
+      if (msg.t !== 'view') return;
+      view = msg.view;
+      role = msg.role;
+      if (msg.you && msg.you !== myId) { myId = msg.you; sessionStorage.setItem('bb-id', myId); }
+      buzzPending = false;
+      render();
+    },
+    onClose: (reason) => {
+      link = null;
+      if (reason === 'left') return;
+      if (!view) {
+        sessionStorage.removeItem(SESSION);
+        renderJoin(reason);
+        return;
+      }
+      // Mid-game: keep the last screen, show a banner, and keep retrying.
+      document.body.classList.add('lost');
+      retryTimer = setTimeout(connect, 2000);
+    },
+  });
+}
+
+/* ---------------- rendering ---------------- */
+
+function render() {
+  if (!view) return;
+  if (role === 'qm') renderQM();
+  else renderPlayer();
+}
+
+function header(extra = '') {
+  const me = view.players.find((p) => p.id === myId);
+  return `<header class="phead"><span>${esc(session.name)}${role === 'qm' ? ' · Quizmaster' : ''}</span>
+    ${me ? `<b class="${me.score < 0 ? 'neg' : ''}">${me.score}</b>` : ''}${extra}</header>`;
+}
+
+function wagerForm(max, id, label) {
+  return `<form class="wager-form" data-form="${id}">
+    <p>${label}</p>
+    <input type="number" inputmode="numeric" min="0" max="${max}" step="1" placeholder="0 – ${max}" required>
+    <button class="big">Lock in wager</button></form>`;
+}
+
+function renderPlayer() {
+  const v = view;
+  const cur = v.current;
+  const me = v.players.find((p) => p.id === myId);
+  let body = '';
+
+  switch (v.phase) {
+    case 'lobby':
+      body = `<p class="msg">You're in! Waiting for the game to start…</p>`;
+      break;
+    case 'board':
+    case 'answer':
+      body = v.chooser === myId ? `<p class="msg big-msg">Your pick!<br><small>Tell the quizmaster your category and value.</small></p>`
+        : `<p class="msg">${esc(nameOf(v.chooser))} is picking…</p>`;
+      break;
+    case 'wager':
+      body = cur.player === myId
+        ? wagerForm(cur.maxWager, 'dd', `<b>Double Down!</b> ${esc(cur.category)}. Wager up to ${cur.maxWager}.`)
+        : `<p class="msg">${esc(nameOf(cur.player))} hit a Double Down!</p>`;
+      break;
+    case 'clue':
+      if (cur.doubleDown) {
+        body = `<p class="msg">${cur.player === myId ? 'Your Double Down — answer out loud!' : `${esc(nameOf(cur.player))} is answering…`}</p>`;
+      } else if (cur.buzzed === myId) {
+        body = `<div class="buzzer won">YOU'RE IN!<small>Answer now</small></div>`;
+      } else if (cur.buzzed) {
+        body = `<div class="buzzer taken">${esc(nameOf(cur.buzzed))}<small>buzzed first</small></div>`;
+      } else if (cur.wrong.includes(myId)) {
+        body = `<div class="buzzer taken">Locked out</div>`;
+      } else {
+        body = `<button class="buzzer live ${buzzPending ? 'pending' : ''}" id="buzz">BUZZ</button>`;
+      }
+      break;
+    case 'finalWager': {
+      const f = v.final;
+      if (!f.eligible.includes(myId)) body = `<p class="msg">Final Round: ${esc(f.category)}<br><small>Only players above zero take part — enjoy the show!</small></p>`;
+      else if (f.wagered.includes(myId)) body = `<p class="msg">Wager locked in ✓<br><small>Waiting for the clue…</small></p>`;
+      else body = wagerForm(Math.max(0, me.score), 'final', `<b>Final Round:</b> ${esc(f.category)}<br>Wager 0 – ${Math.max(0, me.score)}`);
+      break;
+    }
+    case 'finalClue': {
+      const f = v.final;
+      if (!f.eligible.includes(myId)) { body = `<p class="msg">${esc(f.clue)}</p>`; break; }
+      body = `<form class="wager-form" data-form="finalAnswer">
+        <p>${esc(f.clue)}</p>
+        <textarea maxlength="200" rows="3" placeholder="Your answer">${esc(myFinalAnswer)}</textarea>
+        <button class="big">${f.answered.includes(myId) ? 'Update answer ✓' : 'Submit answer'}</button></form>`;
+      break;
+    }
+    case 'finalReveal':
+      body = `<p class="msg">Revealing answers…</p>`;
+      break;
+    case 'over':
+      body = standingsHtml(v);
+      break;
+  }
+  paint(`${header()}<main class="phone">${body}</main>`);
+}
+
+/* ---------------- quizmaster ---------------- */
+
+function qmButtons(list) {
+  return `<div class="qm-buttons">${list.map(([act, label, cls = '']) => `<button class="${cls}" data-act="${act}">${label}</button>`).join('')}</div>`;
+}
+
+function renderQM() {
+  const v = view;
+  const cur = v.current;
+  let body = '';
+
+  switch (v.phase) {
+    case 'lobby':
+      body = `<p>Players: ${v.players.map((p) => esc(p.name)).join(', ') || 'none yet'}</p>${qmButtons(v.players.length ? [['start', 'Start game', 'go']] : [])}`;
+      break;
+    case 'board':
+      body = `<p>${v.roundComplete ? '<b>Round complete.</b>' : `<b>${esc(nameOf(v.chooser))}</b> picks. Tap their choice:`}</p>
+        <div class="mini-board" style="--cols:${v.board.length}">
+          ${v.board.map((c) => `<div class="cat">${esc(c.name)}</div>`).join('')}
+          ${miniRows(v)}
+        </div>
+        <label class="small">Picking: <select id="chooser">${v.players.map((p) => `<option value="${esc(p.id)}" ${p.id === v.chooser ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        ${qmButtons([['nextRound', v.round + 1 < v.roundCount ? 'Next round →' : v.hasFinal ? 'Final round →' : 'End game', v.roundComplete ? 'go' : '']])}`;
+      break;
+    case 'wager':
+      body = `<p class="qcat">${esc(cur.category)} · DOUBLE DOWN</p>
+        <p>${esc(nameOf(cur.player))} is wagering on their phone (max ${cur.maxWager}).</p>
+        <p class="qclue">${esc(cur.clue)}</p><p class="qanswer">${esc(cur.answer)}</p>
+        ${wagerForm(cur.maxWager, 'qmdd', 'Or enter it for them:')}`;
+      break;
+    case 'clue': {
+      const who = cur.doubleDown ? cur.player : cur.buzzed;
+      body = `<p class="qcat">${esc(cur.category)} · ${cur.doubleDown ? `Double Down (${cur.wager})` : cur.value}</p>
+        <p class="qclue">${esc(cur.clue)}</p>
+        <p class="qanswer">${esc(cur.answer)}</p>
+        <p class="qwho">${who ? `🔔 <b>${esc(nameOf(who))}</b>` : 'Buzzers open…'}${cur.wrong.length ? `<br><small>Out: ${cur.wrong.map((id) => esc(nameOf(id))).join(', ')}</small>` : ''}</p>
+        ${qmButtons([...(who ? [['correct', '✓ Correct', 'go'], ['wrong', '✗ Wrong', 'stop']] : []), ...(cur.buzzed ? [['clearBuzz', 'Clear buzz']] : []), ['reveal', 'Nobody — reveal']])}`;
+      break;
+    }
+    case 'answer':
+      body = `<p class="qcat">${esc(cur.category)}</p><p class="qanswer">${esc(cur.answer)}</p>${qmButtons([['continue', 'Back to board', 'go']])}`;
+      break;
+    case 'finalWager':
+    case 'finalClue': {
+      const f = v.final;
+      const rows = f.eligible.map((id) => `<li>${esc(nameOf(id))}: wager ${f.wagers[id] ?? '—'}${v.phase === 'finalClue' ? ` · “${esc(f.answers[id] || '…')}”` : ''}</li>`).join('');
+      body = `<p class="qcat">Final · ${esc(f.category)}</p><p class="qclue">${esc(f.clue)}</p><p class="qanswer">${esc(f.answer)}</p><ul>${rows}</ul>
+        ${qmButtons(v.phase === 'finalWager' ? [['finalShowClue', 'Show clue', 'go']] : [['finalLock', 'Lock answers & reveal', 'go']])}`;
+      break;
+    }
+    case 'finalReveal': {
+      const e = v.final.revealed[v.final.idx];
+      body = `${renderFinalReveal(v, nameOf)}<p class="qanswer">Correct: ${esc(v.final.answer)}</p>
+        ${qmButtons(e && !e.judged ? [['finalRight', '✓ Correct', 'go'], ['finalWrong', '✗ Wrong', 'stop']] : [['continue', 'Next', 'go']])}`;
+      break;
+    }
+    case 'over':
+      body = standingsHtml(v);
+      break;
+  }
+
+  const scores = `<details class="qm-scores" ${scoresOpen ? 'open' : ''}><summary>Adjust scores</summary>${v.players.map((p) => `
+    <div class="row"><span>${esc(p.name)}</span><input type="number" step="100" value="${p.score}" data-setscore="${esc(p.id)}"></div>`).join('')}</details>`;
+  paint(`${header()}<main class="phone qm">${body}${v.phase !== 'lobby' ? scores : ''}</main>`);
+}
+
+function miniRows(v) {
+  const rows = Math.max(...v.board.map((c) => c.clues.length));
+  let html = '';
+  for (let i = 0; i < rows; i++) {
+    for (let c = 0; c < v.board.length; c++) {
+      const q = v.board[c].clues[i];
+      html += !q ? '<div></div>' : q.used ? '<div class="tile used"></div>'
+        : `<button class="tile" data-pick="${c},${i}">${q.value}${q.doubleDown ? '★' : ''}</button>`;
+    }
+  }
+  return html;
+}
+
+/* ---------------- input ---------------- */
+
+const ACT = {
+  start: { type: 'start' },
+  nextRound: { type: 'nextRound' },
+  correct: { type: 'judge', correct: true },
+  wrong: { type: 'judge', correct: false },
+  clearBuzz: { type: 'clearBuzz' },
+  reveal: { type: 'reveal' },
+  continue: { type: 'continue' },
+  finalShowClue: { type: 'finalShowClue' },
+  finalLock: { type: 'finalLock' },
+  finalRight: { type: 'finalJudge', correct: true },
+  finalWrong: { type: 'finalJudge', correct: false },
+};
+
+// Buzz on pointerdown, not click: shaves the tap-release delay.
+app.addEventListener('pointerdown', (e) => {
+  if (e.target.id !== 'buzz' || buzzPending) return;
+  buzzPending = true;
+  e.target.classList.add('pending');
+  navigator.vibrate?.(60);
+  send({ type: 'buzz' });
+});
+
+app.addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t || t.closest('form')) return;
+  if (t.dataset.pick) {
+    const [c, i] = t.dataset.pick.split(',').map(Number);
+    send({ type: 'pick', c, i });
+  } else if (ACT[t.dataset.act]) {
+    send(ACT[t.dataset.act]);
+  }
+});
+
+app.addEventListener('toggle', (e) => {
+  if (e.target.matches('.qm-scores')) scoresOpen = e.target.open;
+}, true);
+
+app.addEventListener('change', (e) => {
+  if (e.target.id === 'chooser') send({ type: 'setChooser', id: e.target.value });
+  if (e.target.dataset.setscore) {
+    const n = Number(e.target.value);
+    if (Number.isInteger(n)) send({ type: 'setScore', id: e.target.dataset.setscore, score: n });
+  }
+});
+
+app.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-form]');
+  if (!form) return;
+  e.preventDefault();
+  const kind = form.dataset.form;
+  if (kind === 'finalAnswer') {
+    myFinalAnswer = form.querySelector('textarea').value;
+    send({ type: 'finalAnswer', text: myFinalAnswer });
+    return;
+  }
+  const amount = Number(form.querySelector('input').value);
+  if (!Number.isInteger(amount)) return;
+  send({ type: kind === 'final' ? 'finalWager' : 'wager', amount });
+});
+
+/* ---------------- boot ---------------- */
+
+session = JSON.parse(sessionStorage.getItem(SESSION) || 'null');
+if (session) connect();
+else renderJoin();

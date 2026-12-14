@@ -1,0 +1,45 @@
+{
+  "title": "Sample Quiz Night",
+  "rounds": [
+    {
+      "name": "Round 1",
+      "doubleDowns": 1,
+      "categories": [
+        { "name": "Animals", "clues": [
+          { "value": 100, "clue": "This animal is known as the 'king of the jungle', though it mostly lives on savannas.", "answer": "Lion" },
+          { "value": 200, "clue": "The only mammal capable of true sustained flight.", "answer": "Bat" },
+          { "value": 300, "clue": "A group of these birds is called a 'parliament'.", "answer": "Owls" }
+        ]},
+        { "name": "Food", "clues": [
+          { "value": 100, "clue": "Guacamole's main ingredient.", "answer": "Avocado" },
+          { "value": 200, "clue": "This Italian dish's name means 'little strings'.", "answer": "Spaghetti" },
+          { "value": 300, "clue": "Saffron comes from this flower.", "answer": "Crocus" }
+        ]},
+        { "name": "Geography", "clues": [
+          { "value": 100, "clue": "The largest ocean on Earth.", "answer": "Pacific" },
+          { "value": 200, "clue": "Canberra is the capital of this country.", "answer": "Australia" },
+          { "value": 300, "clue": "The longest river in South America.", "answer": "Amazon" }
+        ]}
+      ]
+    },
+    {
+      "name": "Round 2",
+      "doubleDowns": 1,
+      "categories": [
+        { "name": "Music", "clues": [
+          { "value": 200, "clue": "How many strings does a standard guitar have?", "answer": "Six" },
+          { "value": 400, "clue": "This instrument has 88 keys.", "answer": "Piano" }
+        ]},
+        { "name": "Science", "clues": [
+          { "value": 200, "clue": "H2O is the chemical formula for this.", "answer": "Water" },
+          { "value": 400, "clue": "The planet closest to the Sun.", "answer": "Mercury" }
+        ]}
+      ]
+    }
+  ],
+  "final": {
+    "category": "Holidays",
+    "clue": "This country gifted the original Christmas tree that stands in London's Trafalgar Square each year.",
+    "answer": "Norway"
+  }
+}

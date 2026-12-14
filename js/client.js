@@ -5,9 +5,11 @@
  * host sent and sends actions back.
  */
 import { joinRoom, normalizeCode } from './net.js';
-import { esc, money, renderFinalReveal, standingsHtml } from './ui.js';
+import { esc, money, renderFinalReveal, standingsHtml, updateTimerBar } from './ui.js';
+import { setSnow, SANTA_HAT } from './fx.js';
 
 const app = document.getElementById('app');
+const timerEl = document.getElementById('timer');
 const SESSION = 'bb-session';
 
 // Per-tab id so several tabs can test as different players; the host also
@@ -31,6 +33,9 @@ function paint(html) {
   if (html === lastHtml) return;
   lastHtml = html;
   app.innerHTML = html;
+  // Restore a Final answer draft (kept out of the HTML so typing never triggers a repaint).
+  const ta = app.querySelector('[data-form="finalAnswer"] textarea');
+  if (ta) ta.value = myFinalAnswer;
 }
 
 const send = (action) => link?.send({ t: 'act', action });
@@ -100,6 +105,9 @@ async function connect() {
 
 function render() {
   if (!view) return;
+  updateTimerBar(timerEl, view.timer);
+  document.body.classList.toggle('xmas', view.settings.christmas);
+  setSnow(view.settings.christmas);
   if (role === 'qm') renderQM();
   else renderPlayer();
 }
@@ -110,11 +118,12 @@ function header(extra = '') {
     ${me ? `<b class="${me.score < 0 ? 'neg' : ''}">${money(me.score)}</b>` : ''}${extra}</header>`;
 }
 
-function wagerForm(max, id, label) {
+function wagerForm(max, id, label, allIn = '') {
   return `<form class="wager-form" data-form="${id}">
     <p>${label}</p>
     <input type="number" inputmode="numeric" min="0" max="${max}" step="1" placeholder="0 – ${max}" required>
-    <button class="big">Lock in wager</button></form>`;
+    <button class="big">Lock in wager</button>
+    ${allIn && max > 0 ? `<button type="button" class="allin" data-allin="${max}">${allIn}</button>` : ''}</form>`;
 }
 
 function renderPlayer() {
@@ -134,27 +143,27 @@ function renderPlayer() {
       break;
     case 'wager':
       body = cur.player === myId
-        ? wagerForm(cur.maxWager, 'dd', `<b>Daily Double!</b> ${esc(cur.category)}. Wager up to ${money(cur.maxWager)}.`)
+        ? wagerForm(cur.maxWager, 'dd', `<b class="dd-title">DAILY DOUBLE!</b>${esc(cur.category)}<br>Wager up to ${money(cur.maxWager)}.`, me.score >= cur.maxWager ? `Make it a true Daily Double (${money(cur.maxWager)})` : `Bet the max (${money(cur.maxWager)})`)
         : `<p class="msg">${esc(nameOf(cur.player))} hit a Daily Double!</p>`;
       break;
     case 'clue':
       if (cur.dailyDouble) {
         body = `<p class="msg">${cur.player === myId ? 'Your Daily Double — answer out loud!' : `${esc(nameOf(cur.player))} is answering…`}</p>`;
       } else if (cur.buzzed === myId) {
-        body = `<div class="buzzer won">YOU'RE IN!<small>Answer now</small></div>`;
+        body = `<div class="buzzer won ${cur.timeUp ? 'late' : ''}">${cur.timeUp ? "TIME'S UP!" : "YOU'RE IN!"}<small>${cur.timeUp ? 'Give your answer' : 'Answer now'}</small></div>`;
       } else if (cur.buzzed) {
         body = `<div class="buzzer taken">${esc(nameOf(cur.buzzed))}<small>buzzed first</small></div>`;
       } else if (cur.wrong.includes(myId)) {
         body = `<div class="buzzer taken">Locked out</div>`;
       } else {
-        body = `<button class="buzzer live ${buzzPending ? 'pending' : ''}" id="buzz">BUZZ</button>`;
+        body = `<button class="buzzer live ${buzzPending ? 'pending' : ''}" id="buzz">${v.settings.christmas ? SANTA_HAT : ''}BUZZ</button>`;
       }
       break;
     case 'finalWager': {
       const f = v.final;
       if (!f.eligible.includes(myId)) body = `<p class="msg">${esc(v.finalName)}: ${esc(f.category)}<br><small>Only players above zero take part — enjoy the show!</small></p>`;
       else if (f.wagered.includes(myId)) body = `<p class="msg">Wager locked in ✓<br><small>Waiting for the clue…</small></p>`;
-      else body = wagerForm(Math.max(0, me.score), 'final', `<b>${esc(v.finalName)}:</b> ${esc(f.category)}<br>Wager $0 – ${money(Math.max(0, me.score))}`);
+      else body = wagerForm(Math.max(0, me.score), 'final', `<b>${esc(v.finalName)}:</b> ${esc(f.category)}<br>Wager $0 – ${money(Math.max(0, me.score))}`, `All in (${money(Math.max(0, me.score))})`);
       break;
     }
     case 'finalClue': {
@@ -162,8 +171,9 @@ function renderPlayer() {
       if (!f.eligible.includes(myId)) { body = `<p class="msg">${esc(f.clue)}</p>`; break; }
       body = `<form class="wager-form" data-form="finalAnswer">
         <p>${esc(f.clue)}</p>
-        <textarea maxlength="200" rows="3" placeholder="Your answer">${esc(myFinalAnswer)}</textarea>
-        <button class="big">${f.answered.includes(myId) ? 'Update answer ✓' : 'Submit answer'}</button></form>`;
+        <textarea maxlength="200" rows="3" placeholder="Your answer"></textarea>
+        <button class="big">Lock in answer</button>
+        <p class="small saved">Your answer saves as you type — whatever's here when time runs out counts.</p></form>`;
       break;
     }
     case 'finalReveal':
@@ -208,7 +218,7 @@ function renderQM() {
       break;
     case 'clue': {
       const who = cur.dailyDouble ? cur.player : cur.buzzed;
-      body = `<p class="qcat">${esc(cur.category)} · ${cur.dailyDouble ? `Daily Double (${money(cur.wager)})` : money(cur.value)}</p>
+      body = `${cur.timeUp ? `<p class="qtimeup">⏰ TIME'S UP — rule right or wrong</p>` : ''}<p class="qcat">${esc(cur.category)} · ${cur.dailyDouble ? `Daily Double (${money(cur.wager)})` : money(cur.value)}</p>
         <p class="qclue">${esc(cur.clue)}</p>
         <p class="qanswer">${esc(cur.answer)}</p>
         <p class="qwho">${who ? `🔔 <b>${esc(nameOf(who))}</b>` : 'Buzzers open…'}${cur.wrong.length ? `<br><small>Out: ${cur.wrong.map((id) => esc(nameOf(id))).join(', ')}</small>` : ''}</p>
@@ -237,9 +247,15 @@ function renderQM() {
       break;
   }
 
-  const scores = `<details class="qm-scores" ${scoresOpen ? 'open' : ''}><summary>Adjust scores</summary>${v.players.map((p) => `
-    <div class="row"><span>${esc(p.name)}</span><input type="number" step="100" value="${p.score}" data-setscore="${esc(p.id)}"></div>`).join('')}</details>`;
-  paint(`${header()}<main class="phone qm">${body}${v.phase !== 'lobby' ? scores : ''}</main>`);
+  const st = v.settings;
+  const scores = `<details class="qm-scores" ${scoresOpen ? 'open' : ''}><summary>Scores &amp; settings</summary>${v.players.map((p) => `
+    <div class="row"><span>${esc(p.name)}</span><input type="number" step="100" value="${p.score}" data-setscore="${esc(p.id)}"></div>`).join('')}
+    <div class="qm-toggles">
+      <button data-toggle="sound">${st.sound ? '🔊 Sound on' : '🔇 Sound off'}</button>
+      <button data-toggle="timers">${st.timers ? '⏱ Timers on' : '⏱ Timers off'}</button>
+      <button data-toggle="christmas">${st.christmas ? '🎄 Christmas on' : '🎄 Christmas off'}</button>
+    </div></details>`;
+  paint(`${header()}<main class="phone qm">${body}${scores}</main>`);
 }
 
 function miniRows(v) {
@@ -273,22 +289,42 @@ const ACT = {
 
 // Buzz on pointerdown, not click: shaves the tap-release delay.
 app.addEventListener('pointerdown', (e) => {
-  if (e.target.id !== 'buzz' || buzzPending) return;
+  const btn = e.target.closest('#buzz');
+  if (!btn || buzzPending) return;
   buzzPending = true;
-  e.target.classList.add('pending');
+  btn.classList.add('pending');
   navigator.vibrate?.(60);
   send({ type: 'buzz' });
 });
 
 app.addEventListener('click', (e) => {
   const t = e.target.closest('button');
-  if (!t || t.closest('form')) return;
-  if (t.dataset.pick) {
+  if (!t) return;
+  if (t.dataset.allin) {
+    // All-in: fill in the maximum and submit the wager form.
+    const form = t.closest('form');
+    form.querySelector('input').value = t.dataset.allin;
+    form.requestSubmit();
+    return;
+  }
+  if (t.closest('form')) return;
+  if (t.dataset.toggle) {
+    send({ type: 'settings', settings: { [t.dataset.toggle]: !view.settings[t.dataset.toggle] } });
+  } else if (t.dataset.pick) {
     const [c, i] = t.dataset.pick.split(',').map(Number);
     send({ type: 'pick', c, i });
   } else if (ACT[t.dataset.act]) {
     send(ACT[t.dataset.act]);
   }
+});
+
+// Final answers save as you type, so the clock running out never loses them.
+let draftTimer = null;
+app.addEventListener('input', (e) => {
+  if (!e.target.closest('[data-form="finalAnswer"]')) return;
+  myFinalAnswer = e.target.value;
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => send({ type: 'finalAnswer', text: myFinalAnswer }), 300);
 });
 
 app.addEventListener('toggle', (e) => {
@@ -311,6 +347,7 @@ app.addEventListener('submit', (e) => {
   if (kind === 'finalAnswer') {
     myFinalAnswer = form.querySelector('textarea').value;
     send({ type: 'finalAnswer', text: myFinalAnswer });
+    form.querySelector('.saved').textContent = `✓ Locked in: “${myFinalAnswer}” (you can still change it until time's up)`;
     return;
   }
   const amount = Number(form.querySelector('input').value);

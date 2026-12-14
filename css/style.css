@@ -42,12 +42,9 @@ body.host main { flex: 1; display: flex; flex-direction: column; justify-content
 
 .lobby { text-align: center; }
 .lobby p { margin: .3em; font-size: 1.6vw; color: var(--muted); }
-.join-row { display: flex; align-items: center; justify-content: center; gap: 5vw; }
 .qr { background: #fff; padding: 1vw; border-radius: 12px; width: min(28vw, 50vh); }
 .qr svg { display: block; width: 100%; height: auto; }
 .lobby .qr p { color: #000a2e; font-weight: 700; margin: .3em 0 0; }
-.lobby .url { font-size: 2.6vw; color: var(--text); font-weight: 600; }
-.lobby .code { font-family: Impact, "Arial Black", sans-serif; text-shadow: 6px 6px 0 #000; font-size: 11vw; font-weight: 800; letter-spacing: .15em; color: var(--gold); line-height: 1; }
 .joined { display: flex; flex-wrap: wrap; justify-content: center; gap: .6em; margin-top: 2em; font-size: 1.6vw; }
 .chip { background: var(--panel); border-radius: 999px; padding: .3em .4em .3em 1em; }
 .chip button { background: none; padding: 0 .4em; color: var(--muted); }
@@ -137,3 +134,55 @@ main.phone:not(.qm) { justify-content: center; }
 .qm-scores .row { display: flex; align-items: center; gap: 1em; margin: .4em 0; }
 .qm-scores .row span { flex: 1; }
 .qm-scores .row input { width: 8em; }
+
+/* ---------------- Timers ---------------- */
+#timer { position: fixed; top: 0; left: 0; right: 0; height: 10px; z-index: 40; pointer-events: none; }
+body.host #timer { height: 1.4vh; }
+#timer .bar { height: 100%; margin: 0 auto; background: #c8d0ff; animation-name: timer-shrink; animation-timing-function: linear; animation-fill-mode: both; }
+#timer.answer .bar { background: var(--gold); }
+#timer.final .bar { background: #ff6b6b; }
+@keyframes timer-shrink { from { width: 100%; } to { width: 0%; } }
+.timeup { color: #ff8a8a; font-weight: 900; font-size: 1.2em; }
+.clue p.timeup { font-size: 3vw; margin: 0 0 .3em; text-shadow: 3px 3px 0 #000; }
+
+/* ---------------- Show touches ---------------- */
+.score { position: relative; }
+.score.buzzed { border-color: #fff; box-shadow: 0 0 22px #fff, inset 0 0 12px rgba(255,255,255,.6); }
+.board.filling .tile { animation: tile-in .35s var(--d, 0s) both ease-out; }
+@keyframes tile-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.clue.zoom { animation: zoom-in .45s ease-out; }
+@keyframes zoom-in { from { transform: scale(.08); opacity: .3; } to { transform: none; opacity: 1; } }
+.toggles { margin-left: 1.5em; display: inline-flex; gap: .3em; }
+.toggles button.off, .qm-toggles .off { opacity: .4; }
+.settings { margin: 1em 0; }
+.settings .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8em; }
+.settings .nums label { font-size: .85em; margin: 0; }
+
+/* Lobby: QR only */
+.lobby .game-title { position: relative; display: inline-block; font-family: Impact, "Arial Black", sans-serif; font-size: 4.5vw; color: var(--gold); text-shadow: 5px 5px 0 #000; text-transform: uppercase; margin: 0 0 2vh; letter-spacing: .03em; }
+.lobby .qr { margin: 0 auto; width: min(36vw, 56vh); }
+
+/* ---------------- Effects ---------------- */
+.fx-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+.santa-hat { position: absolute; pointer-events: none; z-index: 5; filter: drop-shadow(2px 3px 2px rgba(0,0,0,.5)); }
+.score .santa-hat { width: 3.6vw; top: -2.2vw; left: -1.2vw; transform: rotate(-22deg); }
+.board-wrap { position: relative; height: 100%; max-height: 74vh; }
+.board-wrap > .santa-hat { width: 6vw; top: -2.6vw; right: -1.6vw; transform: scaleX(-1) rotate(-25deg); }
+.game-title .santa-hat { width: 5vw; top: -2.6vw; left: -2.4vw; transform: rotate(-25deg); }
+.standings li { position: relative; }
+.standings li .santa-hat { width: 2em; top: -.9em; left: -.3em; transform: rotate(-22deg); }
+.xmas-lights { display: flex; justify-content: space-between; padding: 0 1vw; margin-bottom: .6vh; }
+.xmas-lights span { width: 1vw; height: 1.5vw; min-width: 8px; min-height: 12px; border-radius: 50% 50% 45% 45%; background: var(--c); box-shadow: 0 0 10px var(--c); animation: twinkle 1.5s var(--d) infinite alternate; }
+@keyframes twinkle { from { opacity: 1; } to { opacity: .25; box-shadow: none; } }
+body.xmas { background: radial-gradient(ellipse at top, #0b1d3a, var(--bg) 70%); }
+
+/* ---------------- Phone additions ---------------- */
+.buzzer { position: relative; }
+.buzzer .santa-hat { width: 38%; top: -14%; left: -4%; transform: rotate(-24deg); }
+.buzzer.won.late { background: #fb923c; color: #431407; }
+.dd-title { display: block; font-family: Impact, "Arial Black", sans-serif; font-size: 2.2em; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+button.allin { background: #b91c1c; color: #fff; font-weight: 700; padding: .9em; }
+.qm .qtimeup { background: #b91c1c; color: #fff; font-weight: 900; text-align: center; padding: .6em; border-radius: 8px; margin: 0; animation: pulse 0.8s infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: .6; } }
+.qm-toggles { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .8em; }
+.qm-toggles button { flex: 1; font-size: .85em; background: #000a2e; }

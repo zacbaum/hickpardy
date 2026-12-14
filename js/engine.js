@@ -74,28 +74,74 @@ function placeDailyDoubles(game, rng) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Settings + timers                                                   */
+/* ------------------------------------------------------------------ */
+
+export const DEFAULT_SETTINGS = {
+  timers: true,
+  answerSeconds: 7, // after a buzz: time to start answering
+  buzzSeconds: 5, // added to the estimated read-aloud time before nobody-buzzed
+  finalSeconds: 30,
+  sound: true,
+  christmas: false,
+};
+
+export function cleanSettings(raw = {}) {
+  const s = { ...DEFAULT_SETTINGS };
+  for (const k of ['timers', 'sound', 'christmas']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+  for (const [k, lo, hi] of [['answerSeconds', 2, 60], ['buzzSeconds', 2, 60], ['finalSeconds', 10, 120]]) {
+    if (Number.isInteger(raw[k]) && raw[k] >= lo && raw[k] <= hi) s[k] = raw[k];
+  }
+  return s;
+}
+
+/** Rough time for the quizmaster to read a clue aloud (~2.5 words per second). */
+export function readMs(text) {
+  return Math.ceil(String(text).trim().split(/\s+/).length / 2.5) * 1000;
+}
+
+function setTimer(s, kind, ms, now) {
+  s.timer = s.settings.timers ? { kind, ms, endsAt: now + ms } : null;
+}
+
+/** A timer only survives while the situation it was started for still holds. */
+function timerStillValid(s) {
+  const t = s.timer;
+  if (!t) return true;
+  const cur = s.current;
+  if (t.kind === 'buzz') return s.phase === 'clue' && !cur.dailyDouble && !cur.buzzed;
+  if (t.kind === 'answer') return s.phase === 'clue' && !!(cur.dailyDouble || cur.buzzed) && !cur.timeUp;
+  if (t.kind === 'final') return s.phase === 'finalClue';
+  return false;
+}
+
+/* ------------------------------------------------------------------ */
 /* State                                                               */
 /* ------------------------------------------------------------------ */
 
-export function newState(rawGame, rng = Math.random) {
+export function newState(rawGame, rng = Math.random, settings = {}) {
   const game = normalizeGame(rawGame);
   placeDailyDoubles(game, rng);
   return {
-    v: 1,
+    v: 2,
     game,
+    settings: cleanSettings(settings),
     phase: 'lobby',
     round: 0,
     used: [], // "round.cat.clue" keys
     players: [], // { id, name, score }
     chooser: null,
-    current: null, // { c, i, value, dailyDouble, buzzed, wrong[], wager, player }
+    current: null, // { c, i, value, dailyDouble, buzzed, wrong[], wager, player, timeUp }
     final: null, // { eligible[], wagers{}, answers{}, order[], idx, judged{} }
+    timer: null, // { kind: 'buzz'|'answer'|'final', ms, endsAt }
+    event: { seq: 0, name: null }, // last sound-worthy moment, for the host's speakers
   };
 }
 
 const key = (s, c, i) => `${s.round}.${c}.${i}`;
 const player = (s, id) => s.players.find((p) => p.id === id);
 const roundOf = (s) => s.game.rounds[s.round];
+const emit = (s, name) => { s.event = { seq: s.event.seq + 1, name }; };
 
 export function roundComplete(s) {
   return roundOf(s).categories.every((c, ci) => c.clues.every((_, i) => s.used.includes(key(s, ci, i))));
@@ -119,6 +165,17 @@ function startFinal(s) {
   s.phase = 'finalWager';
   s.current = null;
   s.final = { eligible, wagers: {}, answers: {}, order: [], idx: 0, judged: {} };
+  emit(s, 'finalCategory');
+}
+
+function lockFinal(s) {
+  // Reveal from lowest score to highest, to build suspense.
+  s.final.order = s.final.eligible
+    .filter((id) => player(s, id))
+    .sort((a, b) => player(s, a).score - player(s, b).score);
+  s.final.idx = 0;
+  s.phase = s.final.order.length ? 'finalReveal' : 'over';
+  emit(s, s.phase === 'over' ? 'win' : 'finalLock');
 }
 
 function cleanText(v, max) {
@@ -132,19 +189,29 @@ function cleanText(v, max) {
 const CONTROL = new Set([
   'start', 'pick', 'judge', 'reveal', 'clearBuzz', 'continue', 'nextRound',
   'finalShowClue', 'finalLock', 'finalJudge', 'setScore', 'setChooser', 'removePlayer',
+  'settings',
 ]);
 
 /**
  * Apply one action. `actor` is { role: 'host' | 'qm' | 'player', id? }.
+ * Timeouts are host-only. The host stamps every action with `now` (ms).
  * Returns a NEW state, or the same object if the action was rejected
  * (so callers can cheaply skip re-broadcasting).
  */
 export function reduce(state, action, actor) {
+  const next = apply(state, action, actor);
+  if (next !== state && !timerStillValid(next)) next.timer = null;
+  return next;
+}
+
+function apply(state, action, actor) {
   if (!action || typeof action.type !== 'string' || !actor) return state;
   const isControl = actor.role === 'host' || actor.role === 'qm';
   if (CONTROL.has(action.type) && !isControl) return state;
+  if (action.type === 'timeout' && actor.role !== 'host') return state;
 
   const s = structuredClone(state);
+  const now = Number.isFinite(action.now) ? action.now : Date.now();
   const cur = s.current;
   const me = actor.role === 'player' ? player(s, actor.id) : null;
 
@@ -167,10 +234,17 @@ export function reduce(state, action, actor) {
       return s;
     }
 
+    case 'settings': {
+      s.settings = cleanSettings({ ...s.settings, ...action.settings });
+      if (!s.settings.timers) s.timer = null;
+      return s;
+    }
+
     case 'start': {
       if (s.phase !== 'lobby' || !s.players.length) return state;
       s.phase = 'board';
       s.chooser = s.players[Math.floor(Math.random() * s.players.length)].id;
+      emit(s, 'boardFill');
       return s;
     }
 
@@ -180,8 +254,15 @@ export function reduce(state, action, actor) {
       if (!q || s.used.includes(key(s, action.c, action.i))) return state;
       s.used.push(key(s, action.c, action.i));
       const dd = q.dailyDouble && s.chooser != null && player(s, s.chooser);
-      s.current = { c: action.c, i: action.i, value: q.value, dailyDouble: !!dd, buzzed: null, wrong: [], wager: null, player: dd ? s.chooser : null };
-      s.phase = dd ? 'wager' : 'clue';
+      s.current = { c: action.c, i: action.i, value: q.value, dailyDouble: !!dd, buzzed: null, wrong: [], wager: null, player: dd ? s.chooser : null, timeUp: false };
+      if (dd) {
+        s.phase = 'wager';
+        emit(s, 'dailyDouble');
+      } else {
+        s.phase = 'clue';
+        setTimer(s, 'buzz', readMs(q.clue) + s.settings.buzzSeconds * 1000, now);
+        emit(s, 'clue');
+      }
       return s;
     }
 
@@ -193,6 +274,9 @@ export function reduce(state, action, actor) {
       if (!Number.isInteger(amt) || amt < 0 || amt > maxDailyDoubleWager(s, cur.player)) return state;
       cur.wager = amt;
       s.phase = 'clue';
+      const q = roundOf(s).categories[cur.c].clues[cur.i];
+      setTimer(s, 'answer', readMs(q.clue) + s.settings.answerSeconds * 1000, now);
+      emit(s, 'clue');
       return s;
     }
 
@@ -200,12 +284,34 @@ export function reduce(state, action, actor) {
       if (s.phase !== 'clue' || !me || cur.dailyDouble || cur.buzzed) return state;
       if (cur.wrong.includes(me.id)) return state;
       cur.buzzed = me.id;
+      cur.timeUp = false;
+      setTimer(s, 'answer', s.settings.answerSeconds * 1000, now);
+      emit(s, 'buzz');
       return s;
     }
 
     case 'clearBuzz': {
       if (s.phase !== 'clue' || !cur.buzzed) return state;
       cur.buzzed = null;
+      cur.timeUp = false;
+      setTimer(s, 'buzz', s.settings.buzzSeconds * 1000, now);
+      return s;
+    }
+
+    case 'timeout': {
+      const t = s.timer;
+      if (!t || t.kind !== action.kind || now < t.endsAt - 250) return state;
+      s.timer = null;
+      if (t.kind === 'buzz') {
+        cur.timeUp = true;
+        s.phase = 'answer';
+      } else if (t.kind === 'answer') {
+        cur.timeUp = true; // the quizmaster must now rule right or wrong
+      } else if (t.kind === 'final') {
+        lockFinal(s);
+        return s;
+      }
+      emit(s, 'timeUp');
       return s;
     }
 
@@ -219,21 +325,25 @@ export function reduce(state, action, actor) {
         p.score += delta;
         s.chooser = p.id;
         s.phase = 'answer';
+        emit(s, 'correct');
       } else {
         p.score -= delta;
+        emit(s, 'wrong');
         if (cur.dailyDouble) {
           s.phase = 'answer';
         } else {
           cur.wrong.push(p.id);
           cur.buzzed = null;
+          cur.timeUp = false;
           if (s.players.every((x) => cur.wrong.includes(x.id))) s.phase = 'answer';
+          else setTimer(s, 'buzz', s.settings.buzzSeconds * 1000, now);
         }
       }
       return s;
     }
 
     case 'reveal': {
-      // Nobody got it (or time's up): show the answer, no score change.
+      // Nobody got it: show the answer, no score change.
       if (s.phase !== 'clue') return state;
       cur.buzzed = null;
       s.phase = 'answer';
@@ -250,7 +360,10 @@ export function reduce(state, action, actor) {
         const f = s.final;
         if (f.judged[f.order[f.idx]] === undefined) return state; // judge first
         f.idx += 1;
-        if (f.idx >= f.order.length) s.phase = 'over';
+        if (f.idx >= f.order.length) {
+          s.phase = 'over';
+          emit(s, 'win');
+        }
         return s;
       }
       return state;
@@ -263,10 +376,12 @@ export function reduce(state, action, actor) {
         s.round += 1;
         s.phase = 'board';
         s.chooser = lowestScorer(s);
+        emit(s, 'boardFill');
       } else if (s.game.final && s.players.length) {
         startFinal(s);
       } else {
         s.phase = 'over';
+        emit(s, 'win');
       }
       return s;
     }
@@ -283,6 +398,8 @@ export function reduce(state, action, actor) {
       if (s.phase !== 'finalWager') return state;
       for (const id of s.final.eligible) if (s.final.wagers[id] === undefined) s.final.wagers[id] = 0;
       s.phase = 'finalClue';
+      setTimer(s, 'final', readMs(s.game.final.clue) + s.settings.finalSeconds * 1000, now);
+      emit(s, 'finalClue');
       return s;
     }
 
@@ -294,12 +411,7 @@ export function reduce(state, action, actor) {
 
     case 'finalLock': {
       if (s.phase !== 'finalClue') return state;
-      // Reveal from lowest score to highest, like the show builds suspense.
-      s.final.order = s.final.eligible
-        .filter((id) => player(s, id))
-        .sort((a, b) => player(s, a).score - player(s, b).score);
-      s.final.idx = 0;
-      s.phase = s.final.order.length ? 'finalReveal' : 'over';
+      lockFinal(s);
       return s;
     }
 
@@ -311,6 +423,7 @@ export function reduce(state, action, actor) {
       const p = player(s, id);
       if (p) p.score += action.correct ? f.wagers[id] : -f.wagers[id];
       f.judged[id] = !!action.correct;
+      emit(s, action.correct ? 'correct' : 'wrong');
       return s;
     }
 
@@ -336,7 +449,7 @@ export function reduce(state, action, actor) {
 /* Views                                                               */
 /* ------------------------------------------------------------------ */
 
-function baseView(s, full) {
+function baseView(s, full, now) {
   const r = roundOf(s);
   const v = {
     title: s.game.title,
@@ -347,6 +460,10 @@ function baseView(s, full) {
     hasFinal: !!s.game.final,
     finalName: s.game.final?.name ?? 'Final Round',
     roundComplete: roundComplete(s),
+    settings: { ...s.settings },
+    event: { ...s.event },
+    // Remaining time, not a timestamp: device clocks don't agree.
+    timer: s.timer ? { id: s.timer.endsAt, kind: s.timer.kind, ms: s.timer.ms, remaining: Math.max(0, s.timer.endsAt - now) } : null,
     players: s.players.map((p) => ({ ...p })),
     chooser: s.chooser,
     board: r.categories.map((c, ci) => ({
@@ -367,7 +484,7 @@ function baseView(s, full) {
     v.current = {
       c: cur.c, i: cur.i, value: cur.value, category: r.categories[cur.c].name,
       dailyDouble: cur.dailyDouble, player: cur.player, wager: cur.wager,
-      buzzed: cur.buzzed, wrong: [...cur.wrong],
+      buzzed: cur.buzzed, wrong: [...cur.wrong], timeUp: !!cur.timeUp,
       clue: s.phase === 'wager' && !full ? null : q.clue,
       answer: s.phase === 'answer' || full ? q.answer : null,
     };
@@ -406,6 +523,6 @@ function baseView(s, full) {
 }
 
 /** What the TV and the players' phones see — no answers, no secret wagers. */
-export const publicView = (s) => baseView(s, false);
+export const publicView = (s, now = Date.now()) => baseView(s, false, now);
 /** What the quizmaster's phone sees — everything. */
-export const qmView = (s) => baseView(s, true);
+export const qmView = (s, now = Date.now()) => baseView(s, true, now);

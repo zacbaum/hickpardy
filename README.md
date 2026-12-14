@@ -20,6 +20,13 @@ Rules as implemented:
 - Daily Double: only the picker answers; wager up to their score or the round's top value, whichever is more.
 - Final Round: players above zero wager secretly on their phones, type answers, revealed lowest score first.
 
+Timers (on by default, set on the setup screen):
+- **Buzz window:** starts when the clue appears: estimated read-aloud time + N seconds (default 5). Nobody buzzes → "Time's up", answer shown, no score change. After a wrong answer the others get a fresh N seconds.
+- **Answer clock:** N seconds after a buzz (default 7). When it runs out the quizmaster's phone flashes "rule right or wrong".
+- **Final:** read time + 30s with a countdown tune; answers save as players type and lock automatically.
+
+Also: synthesised sound effects (all original tones), board-fill and clue-zoom animations, a lit podium for whoever's answering, "true Daily Double" / all-in buttons, confetti for the winner, and an optional 🎄 Christmas theme (snow, Santa hats, twinkling lights on the TV and phones). Sound, timers and Christmas can be toggled mid-game from the laptop's control bar or the quizmaster's "Scores & settings".
+
 If the laptop refreshes, choose **Resume game** — same room code; phones reconnect by themselves within ~20s.
 A phone that lost its tab can rejoin with the **same name** to get its seat and score back.
 

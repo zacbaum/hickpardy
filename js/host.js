@@ -11,9 +11,14 @@ import { hostRoom, randomCode } from './net.js';
 import { esc, money, renderFinalReveal, standingsHtml, updateTimerBar } from './ui.js';
 import * as sound from './sound.js';
 import { setSnow, confetti, SANTA_HAT, lightsHtml } from './fx.js';
+import { isPack, normalizePack, buildGame } from './pack.js';
 
 const SAVE_KEY = 'bb-host';
 const SETTINGS_KEY = 'bb-settings';
+const PACK_KEY = 'bb-pack'; // last category pack loaded, so Game 2 doesn't need the file again
+// Per pack: categories already played, and Final options already used, across games.
+const playedKey = (pack) => `bb-played:${pack.title || 'pack'}`;
+const finalsKey = (pack) => `bb-finals-used:${pack.title || 'pack'}`;
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');
 const timerEl = document.getElementById('timer');
@@ -50,11 +55,15 @@ function onEvent() {
   sound.setEnabled(state.settings.sound);
   setSnow(state.settings.christmas);
   document.body.classList.toggle('xmas', state.settings.christmas);
+  document.body.classList.toggle('buzzmode', state.settings.buzzers);
   const e = state.event;
   if (!e || e.seq === lastEventSeq) return null;
   lastEventSeq = e.seq;
   sound.play(e.name, { ms: state.timer?.ms });
   if (e.name === 'win') confetti();
+  if (e.name === 'finalCategory' && state.packTitle) {
+    localStorage.setItem(finalsKey({ title: state.packTitle }), JSON.stringify(state.finalsUsed));
+  }
   return e.name;
 }
 
@@ -82,7 +91,20 @@ function onConnection(conn) {
       const name = String(msg.name || '').trim().slice(0, 24);
       if (!name) return;
       if (msg.role === 'qm') {
+        // One quizmaster per game. The same name may take over (their phone
+        // reconnecting); anyone else is turned away.
+        const others = [...conns].filter(([c, m]) => m.role === 'qm' && c !== conn);
+        if (others.some(([, m]) => m.name.toLowerCase() !== name.toLowerCase())) {
+          conn.send({ t: 'reject', reason: `${others[0][1].name} is already the quizmaster. Join as a player, or ask them to leave first.` });
+          setTimeout(() => conn.close(), 500);
+          return;
+        }
+        for (const [c] of others) { conns.delete(c); c.close(); }
         conns.set(conn, { role: 'qm', id: null, name });
+      } else if (state.settings.buzzers) {
+        conn.send({ t: 'reject', reason: 'This game uses real buzzers: only the quizmaster joins by phone. Tick "I\'m the quizmaster" if that\'s you.' });
+        setTimeout(() => conn.close(), 500);
+        return;
       } else {
         // Rejoin by name if a phone lost its id (closed tab): reuse that
         // player's seat and score, as long as nobody else holds it.
@@ -123,8 +145,9 @@ async function openRoom(newCode, initialState) {
 
 async function renderSetup() {
   let saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if (saved && saved.state?.v !== 2) saved = null; // from an older version of the app
+  if (saved && saved.state?.v !== 3) saved = null; // from an older version of the app
   const st = cleanSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+  const lastPack = JSON.parse(localStorage.getItem(PACK_KEY) || 'null');
   let list = [];
   try { list = await (await fetch('games/index.json', { cache: 'no-store' })).json(); } catch { /* offline */ }
   app.innerHTML = `
@@ -137,11 +160,25 @@ async function renderSetup() {
           <button id="resume" class="big">Resume game</button>
         </section>` : ''}
       <section class="card">
-        <h2>New game</h2>
-        <label>Game from the repo
+        <h2>1. Choose a game file</h2>
+        ${lastPack ? `<button id="useLast" class="pick">Use last loaded: <b>${esc(lastPack.title || 'pack')}</b></button>` : ''}
+        <div class="row-pick">
           <select id="gameSel">${list.map((g) => `<option value="${esc(g.file)}">${esc(g.title)}</option>`).join('')}</select>
-        </label>
+          <button id="loadRepo" class="pick" ${list.length ? '' : 'disabled'}>Load</button>
+        </div>
+        <label class="small">…or a file from this computer (not uploaded anywhere)<input type="file" id="file" accept=".json,application/json"></label>
+        <p id="loaded" class="small"></p>
+      </section>
+      <section class="card" id="builder" hidden></section>
+      <section class="card">
+        <h2>Options</h2>
         <div class="settings">
+          <label>How do players buzz in?
+            <select id="s-buzzers">
+              <option value="phones" ${st.buzzers ? '' : 'selected'}>Phone buzzers: everyone joins with their phone</option>
+              <option value="real" ${st.buzzers ? 'selected' : ''}>Real buzzers: the quizmaster adds players and taps who buzzed first</option>
+            </select>
+          </label>
           <label class="check"><input type="checkbox" id="s-christmas" ${st.christmas ? 'checked' : ''}> 🎄 Christmas theme (snow, Santa hats, lights)</label>
           <label class="check"><input type="checkbox" id="s-sound" ${st.sound ? 'checked' : ''}> 🔊 Sound effects</label>
           <label class="check"><input type="checkbox" id="s-timers" ${st.timers ? 'checked' : ''}> ⏱ Timers</label>
@@ -151,41 +188,128 @@ async function renderSetup() {
             <label>Seconds for the final answer<input type="number" id="s-finalSeconds" min="10" max="120" value="${st.finalSeconds}"></label>
           </div>
         </div>
-        <button id="startRepo" class="big" ${list.length ? '' : 'disabled'}>Create room</button>
-        <p class="or">— or load a game file from this computer (not uploaded anywhere) —</p>
-        <input type="file" id="file" accept=".json,application/json">
+        <button id="create" class="big" disabled>Create room</button>
         <pre id="err" class="err"></pre>
       </section>
     </div>`;
-  const err = document.getElementById('err');
+  const $ = (id) => document.getElementById(id);
+  const err = $('err');
+  const builder = $('builder');
+  let chosen = null; // { pack } or { game }
+
   const readSettings = () => {
-    const val = (k) => document.getElementById(`s-${k}`);
+    const val = (k) => $(`s-${k}`);
     const s = cleanSettings({
-      christmas: val('christmas').checked, sound: val('sound').checked, timers: val('timers').checked,
+      buzzers: val('buzzers').value === 'real', christmas: val('christmas').checked, sound: val('sound').checked, timers: val('timers').checked,
       answerSeconds: Number(val('answerSeconds').value), buzzSeconds: Number(val('buzzSeconds').value),
       finalSeconds: Number(val('finalSeconds').value),
     });
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
     return s;
   };
-  const begin = (raw) => {
-    try { openRoom(randomCode(), newState(raw, Math.random, readSettings())); } catch (e) { err.textContent = e.message; }
+
+  /** Category picker: a preset game fills the slots; any slot can be swapped. */
+  const renderBuilder = (pack, presetIdx = 0) => {
+    const played = JSON.parse(localStorage.getItem(playedKey(pack)) || '[]');
+    const preset = pack.games[presetIdx];
+    const shape = preset ? preset.rounds.map((r) => r.length) : pack.roundNames.map(() => 6);
+    const rounds = shape.map((n, r) => Array.from({ length: n }, (_, i) => preset?.rounds[r][i] ?? ''));
+    builder.hidden = false;
+    builder.innerHTML = `
+      <h2>2. Pick the categories</h2>
+      <label>Start from
+        <select id="preset">${pack.games.map((g, i) => `<option value="${i}" ${i === presetIdx ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
+          <option value="-1" ${!preset ? 'selected' : ''}>Custom (empty)</option></select>
+      </label>
+      ${rounds.map((slots, r) => `
+        <h3>${esc(pack.roundNames[r] || `Round ${r + 1}`)}</h3>
+        <div class="slots">${slots.map((name, i) => `
+          <select data-slot="${r},${i}"><option value="">— choose —</option>${pack.categories.map((c) =>
+            `<option value="${esc(c.name)}" ${c.name === name ? 'selected' : ''}>${esc(c.name)}${played.includes(c.name) ? ' (played)' : ''}</option>`).join('')}
+          </select>`).join('')}</div>`).join('')}
+      <p class="small">${pack.finals?.length ? `${pack.finals.length} Final options — the quizmaster picks one on the night.` : 'No Final bank in this file.'}</p>`;
+    $('preset').addEventListener('change', (e) => renderBuilder(pack, Number(e.target.value)));
+    builder.addEventListener('change', checkSlots);
+    checkSlots();
   };
-  document.getElementById('s-christmas').addEventListener('change', (e) => setSnow(e.target.checked));
-  setSnow(st.christmas);
-  document.getElementById('resume')?.addEventListener('click', () => openRoom(saved.code, saved.state));
-  document.getElementById('startRepo').addEventListener('click', async () => {
-    sound.unlock();
+
+  const slotValues = () => {
+    const rounds = [];
+    for (const sel of builder.querySelectorAll('[data-slot]')) {
+      const [r] = sel.dataset.slot.split(',').map(Number);
+      (rounds[r] ||= []).push(sel.value);
+    }
+    return rounds;
+  };
+
+  function checkSlots() {
+    const all = slotValues().flat();
+    let ok = all.every(Boolean);
+    for (const sel of builder.querySelectorAll('[data-slot]')) {
+      const dup = sel.value && all.filter((v) => v === sel.value).length > 1;
+      sel.classList.toggle('dup', dup);
+      if (dup) ok = false;
+    }
+    $('create').disabled = !ok;
+    err.textContent = ok ? '' : 'Fill every slot, with no category used twice.';
+  }
+
+  const load = (raw, from) => {
+    err.textContent = '';
     try {
-      const res = await fetch(`games/${document.getElementById('gameSel').value}`, { cache: 'no-store' });
-      begin(await res.json());
+      if (isPack(raw)) {
+        const pack = normalizePack(raw);
+        localStorage.setItem(PACK_KEY, JSON.stringify(raw));
+        chosen = { pack };
+        $('loaded').textContent = `Loaded ${pack.title || 'pack'} from ${from}: ${pack.categories.length} categories, ${pack.games.length} preset games.`;
+        renderBuilder(pack);
+      } else {
+        newState(raw); // validate now, not at Create
+        chosen = { game: raw };
+        builder.hidden = true;
+        $('loaded').textContent = `Loaded "${raw.title || 'game'}" from ${from}.`;
+        $('create').disabled = false;
+      }
+    } catch (e) {
+      chosen = null;
+      $('create').disabled = true;
+      err.textContent = e.message;
+    }
+  };
+
+  $('s-christmas').addEventListener('change', (e) => setSnow(e.target.checked));
+  setSnow(st.christmas);
+  $('resume')?.addEventListener('click', () => openRoom(saved.code, saved.state));
+  $('useLast')?.addEventListener('click', () => load(lastPack, 'this laptop'));
+  $('loadRepo').addEventListener('click', async () => {
+    try {
+      const res = await fetch(`games/${$('gameSel').value}`, { cache: 'no-store' });
+      load(await res.json(), 'the website');
     } catch (e) { err.textContent = `Couldn't load game: ${e.message}`; }
   });
-  document.getElementById('file').addEventListener('change', async (ev) => {
-    sound.unlock();
+  $('file').addEventListener('change', async (ev) => {
     const f = ev.target.files[0];
     if (!f) return;
-    try { begin(JSON.parse(await f.text())); } catch (e) { err.textContent = `Not valid JSON: ${e.message}`; }
+    try { load(JSON.parse(await f.text()), f.name); } catch (e) { err.textContent = `Not valid JSON: ${e.message}`; }
+  });
+  $('create').addEventListener('click', () => {
+    sound.unlock();
+    try {
+      if (chosen?.pack) {
+        const { pack } = chosen;
+        const rounds = slotValues();
+        const presetName = pack.games[Number($('preset').value)]?.name || '';
+        const s = newState(buildGame(pack, rounds, presetName), Math.random, readSettings());
+        s.packTitle = pack.title || 'pack';
+        s.finalsUsed = JSON.parse(localStorage.getItem(finalsKey(pack)) || '[]');
+        const played = new Set(JSON.parse(localStorage.getItem(playedKey(pack)) || '[]'));
+        rounds.flat().forEach((n) => played.add(n));
+        localStorage.setItem(playedKey(pack), JSON.stringify([...played]));
+        openRoom(randomCode(), s);
+      } else if (chosen?.game) {
+        openRoom(randomCode(), newState(chosen.game, Math.random, readSettings()));
+      }
+    } catch (e) { err.textContent = e.message; }
   });
 }
 
@@ -199,7 +323,7 @@ function scoreboard(v) {
   const answering = v.phase === 'clue' && cur ? (cur.dailyDouble ? cur.player : cur.buzzed) : null;
   const top = Math.max(...v.players.map((p) => p.score));
   return `<div class="scores">${v.players.map((p) => `
-    <button class="score ${p.id === v.chooser ? 'chooser' : ''} ${p.id === answering ? 'buzzed' : ''} ${online.has(p.id) ? '' : 'offline'}" data-score="${esc(p.id)}" title="Click to edit score">
+    <button class="score ${p.id === v.chooser ? 'chooser' : ''} ${p.id === answering ? 'buzzed' : ''} ${v.settings.buzzers || online.has(p.id) ? '' : 'offline'}" data-score="${esc(p.id)}" title="Click to edit score">
       ${v.settings.christmas && p.score === top && top > 0 ? SANTA_HAT : ''}
       <span class="pname">${esc(p.name)}</span><span class="pval ${p.score < 0 ? 'neg' : ''}">${money(p.score)}</span>
     </button>`).join('')}</div>`;
@@ -228,7 +352,16 @@ function render(anim = null) {
 
   switch (v.phase) {
     case 'lobby':
-      body = `<div class="lobby">
+      body = v.settings.buzzers ? `<div class="lobby">
+        <h1 class="game-title">${xmas ? SANTA_HAT : ''}${esc(v.title)}</h1>
+        <div class="lobby-row">
+          <div class="qr small">${qrSvg(`${joinUrl}&qm=1`)}<p>Quizmaster: scan to join</p></div>
+          <form id="addForm" class="add-player"><p>Players</p>
+            <input id="addName" maxlength="24" placeholder="Name or team" autocomplete="off">
+            <button>Add</button></form>
+        </div>
+        <div class="joined">${v.players.map((p) => `<span class="chip">${esc(p.name)} <button data-remove="${esc(p.id)}" title="Remove">×</button></span>`).join('') || '<em>Add the players (here or on the quizmaster\'s phone)</em>'}</div>
+      </div>` : `<div class="lobby">
         <h1 class="game-title">${xmas ? SANTA_HAT : ''}${esc(v.title)}</h1>
         <div class="qr">${qrSvg(joinUrl)}<p>Scan to join</p></div>
         <div class="joined">${v.players.map((p) => `<span class="chip">${esc(p.name)} <button data-remove="${esc(p.id)}" title="Remove">×</button></span>`).join('') || '<em>Waiting for players…</em>'}</div>
@@ -259,8 +392,12 @@ function render(anim = null) {
       else status = `<span class="open">Buzzers open</span>${cur.wrong.length ? ` · out: ${cur.wrong.map((id) => esc(nameOf(id))).join(', ')}` : ''}`;
       body = `<div class="clue ${anim === 'clue' ? 'zoom' : ''}"><p class="sub">${esc(cur.category)} · ${cur.dailyDouble ? 'Daily Double' : money(cur.value)}</p>
         <p class="text">${esc(cur.clue)}</p><p class="status">${status}</p></div>`;
-      ctl = [...(who ? [['correct', '✓ Correct (C)'], ['wrong', '✗ Wrong (X)']] : []),
-        ...(cur.buzzed ? [['clearBuzz', 'Clear buzz']] : []), ['reveal', 'Reveal answer (R)']];
+      if (v.settings.buzzers && !who) {
+        // Real buzzers: tap (or press the number for) whoever buzzed first.
+        ctl.push(...v.players.map((p, i) => [`buzz:${p.id}`, `🔔 ${p.name}${i < 9 ? ` (${i + 1})` : ''}`]).filter(([a]) => !cur.wrong.includes(a.slice(5))));
+      }
+      ctl.push(...(who ? [['correct', '✓ Correct (C)'], ['wrong', '✗ Wrong (X)']] : []),
+        ...(cur.buzzed ? [['clearBuzz', 'Clear buzz']] : []), ['reveal', 'Reveal answer (R)']);
       break;
     }
 
@@ -271,16 +408,22 @@ function render(anim = null) {
       ctl = [['continue', 'Back to board (Space)']];
       break;
 
+    case 'finalPick':
+      body = `<div class="clue"><p class="sub">${esc(v.finalName)}</p><p class="text">Coming up…</p>
+        <p class="status">The quizmaster is choosing the category</p></div>`;
+      ctl = [['finalPrev', '◀'], ['finalNext', '▶'], ['finalChoose', `Use option ${v.finalPick.idx + 1} of ${v.finalPick.count}`]];
+      break;
+
     case 'finalWager':
       body = `<div class="clue"><p class="sub">${esc(v.finalName)}</p><p class="text">${esc(v.final.category)}</p>
-        <p class="status">Wagers in: ${v.final.wagered.length} / ${v.final.eligible.length}
+        <p class="status">${v.settings.buzzers ? '📝 Write down your wager and hand it to the quizmaster · ' : ''}Wagers in: ${v.final.wagered.length} / ${v.final.eligible.length}
         ${v.final.eligible.length < v.players.length ? `<br><small>Only players above zero take part.</small>` : ''}</p></div>`;
       ctl = [['finalShowClue', 'Show clue']];
       break;
 
     case 'finalClue':
       body = `<div class="clue zoom"><p class="sub">${esc(v.finalName)} · ${esc(v.final.category)}</p><p class="text">${esc(v.final.clue)}</p>
-        <p class="status">Answers in: ${v.final.answered.length} / ${v.final.eligible.length}</p></div>`;
+        <p class="status">${v.settings.buzzers ? '📝 Write your answer on paper!' : `Answers in: ${v.final.answered.length} / ${v.final.eligible.length}`}</p></div>`;
       ctl = [['finalLock', 'Lock answers & reveal']];
       break;
 
@@ -297,7 +440,11 @@ function render(anim = null) {
       break;
   }
 
+  // Keep a half-typed player name across re-renders (e.g. the quizmaster's phone connecting).
+  const typing = document.getElementById('addName');
+  const draft = typing && document.activeElement === typing ? typing.value : null;
   app.innerHTML = `${header}<main>${body}</main>${v.phase === 'lobby' ? '' : scoreboard(v)}${controls(ctl, v)}`;
+  if (draft !== null) { const el = document.getElementById('addName'); el.value = draft; el.focus(); }
 }
 
 /** QR code (SVG) for the join link, room code included. Vendored qrcode-generator (global). */
@@ -338,6 +485,7 @@ const ACT = {
   finalLock: { type: 'finalLock' },
   finalRight: { type: 'finalJudge', correct: true },
   finalWrong: { type: 'finalJudge', correct: false },
+  finalChoose: { type: 'finalChoose' },
 };
 
 document.addEventListener('click', () => sound.unlock());
@@ -359,6 +507,10 @@ app.addEventListener('click', (e) => {
     if (val !== null && Number.isInteger(Number(val))) dispatch({ type: 'setScore', id: p.id, score: Number(val) });
   } else if (t.dataset.act === 'newGame') {
     if (confirm('End this game and set up a new one?')) { localStorage.removeItem(SAVE_KEY); location.reload(); }
+  } else if (t.dataset.act?.startsWith('buzz:')) {
+    dispatch({ type: 'buzz', id: t.dataset.act.slice(5) });
+  } else if (t.dataset.act === 'finalPrev' || t.dataset.act === 'finalNext') {
+    dispatch({ type: 'finalBrowse', idx: state.finalPick + (t.dataset.act === 'finalNext' ? 1 : -1) });
   } else if (ACT[t.dataset.act]) {
     dispatch(ACT[t.dataset.act]);
   }
@@ -370,7 +522,22 @@ document.addEventListener('keydown', (e) => {
   const map = state.phase === 'finalReveal'
     ? { c: 'finalRight', x: 'finalWrong', ' ': 'continue' }
     : { c: 'correct', x: 'wrong', r: 'reveal', ' ': 'continue' };
-  if (map[k]) { e.preventDefault(); dispatch(ACT[map[k]]); }
+  if (map[k]) { e.preventDefault(); dispatch(ACT[map[k]]); return; }
+  // Real buzzers: number keys buzz in player 1–9.
+  const n = Number(e.key);
+  if (state.settings.buzzers && state.phase === 'clue' && n >= 1 && n <= 9 && state.players[n - 1]) {
+    dispatch({ type: 'buzz', id: state.players[n - 1].id });
+  }
+});
+
+app.addEventListener('submit', (e) => {
+  if (e.target.id !== 'addForm') return;
+  e.preventDefault();
+  const input = document.getElementById('addName');
+  const name = input.value.trim();
+  input.value = ''; // clear first, so the re-render doesn't carry it over as a draft
+  if (name) dispatch({ type: 'addPlayer', name });
+  document.getElementById('addName')?.focus();
 });
 
 window.addEventListener('beforeunload', (e) => {

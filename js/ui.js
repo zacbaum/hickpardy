@@ -41,5 +41,5 @@ export function renderFinalReveal(v, nameOf) {
     : '<p class="wager">…</p>';
   return `<div class="clue"><p class="sub">${esc(v.finalName)} · ${v.final.idx + 1} of ${v.final.order.length}</p>
     <p class="text">${esc(nameOf(e.id))}</p>
-    <p class="answer">${esc(e.answer) || '<em>(no answer)</em>'}</p>${result}</div>`;
+    <p class="answer">${v.settings?.buzzers ? '📝 Show us your answer!' : esc(e.answer) || '<em>(no answer)</em>'}</p>${result}</div>`;
 }

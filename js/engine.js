@@ -7,7 +7,9 @@
  *
  * Phases:
  *   lobby -> board -> (wager ->) clue -> answer -> board ... -> nextRound
- *   -> finalWager -> finalClue -> finalReveal -> over
+ *   -> (finalPick ->) finalWager -> finalClue -> finalReveal -> over
+ * finalPick only happens when the game file has a "finals" bank: the
+ * quizmaster browses it privately and chooses one.
  */
 
 /* ------------------------------------------------------------------ */
@@ -45,14 +47,17 @@ export function normalizeGame(raw) {
     return { name: str(r.name) || `Round ${ri + 1}`, categories, dailyDoubles };
   });
 
-  let final = null;
-  if (raw.final !== undefined && raw.final !== null) {
-    final = { name: str(raw.final.name) || 'Final Round', category: str(raw.final.category), clue: str(raw.final.clue), answer: str(raw.final.answer) };
-    if (!final.category || !final.clue || !final.answer) errors.push('"final" needs "category", "clue" and "answer".');
-  }
+  const finalOf = (f, where) => {
+    const out = { name: str(f?.name) || str(raw.finalName) || 'Final Round', category: str(f?.category), clue: str(f?.clue), answer: str(f?.answer) };
+    if (!out.category || !out.clue || !out.answer) errors.push(`${where} needs "category", "clue" and "answer".`);
+    return out;
+  };
+  const final = raw.final !== undefined && raw.final !== null ? finalOf(raw.final, '"final"') : null;
+  if (raw.finals !== undefined && !Array.isArray(raw.finals)) errors.push('"finals" must be an array.');
+  const finals = final || !Array.isArray(raw.finals) ? [] : raw.finals.map((f, i) => finalOf(f, `Final option ${i + 1}`));
 
   if (errors.length) throw new Error(errors.join('\n'));
-  return { title: str(raw.title) || 'Hickpardy!', rounds, final };
+  return { title: str(raw.title) || 'Hickpardy!', rounds, final, finals };
 }
 
 /**
@@ -78,6 +83,7 @@ function placeDailyDoubles(game, rng) {
 /* ------------------------------------------------------------------ */
 
 export const DEFAULT_SETTINGS = {
+  buzzers: false, // true = real buzzers in the room; the quizmaster adds players and taps who buzzed
   timers: true,
   answerSeconds: 7, // after a buzz: time to start answering
   buzzSeconds: 5, // added to the estimated read-aloud time before nobody-buzzed
@@ -88,7 +94,7 @@ export const DEFAULT_SETTINGS = {
 
 export function cleanSettings(raw = {}) {
   const s = { ...DEFAULT_SETTINGS };
-  for (const k of ['timers', 'sound', 'christmas']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+  for (const k of ['buzzers', 'timers', 'sound', 'christmas']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
   for (const [k, lo, hi] of [['answerSeconds', 2, 60], ['buzzSeconds', 2, 60], ['finalSeconds', 10, 120]]) {
     if (Number.isInteger(raw[k]) && raw[k] >= lo && raw[k] <= hi) s[k] = raw[k];
   }
@@ -123,7 +129,7 @@ export function newState(rawGame, rng = Math.random, settings = {}) {
   const game = normalizeGame(rawGame);
   placeDailyDoubles(game, rng);
   return {
-    v: 2,
+    v: 3,
     game,
     settings: cleanSettings(settings),
     phase: 'lobby',
@@ -133,6 +139,8 @@ export function newState(rawGame, rng = Math.random, settings = {}) {
     chooser: null,
     current: null, // { c, i, value, dailyDouble, buzzed, wrong[], wager, player, timeUp }
     final: null, // { eligible[], wagers{}, answers{}, order[], idx, judged{} }
+    finalPick: 0, // which option of game.finals the quizmaster is looking at
+    finalsUsed: [], // bank options already used (the host carries these across games)
     timer: null, // { kind: 'buzz'|'answer'|'final', ms, endsAt }
     event: { seq: 0, name: null }, // last sound-worthy moment, for the host's speakers
   };
@@ -189,7 +197,7 @@ function cleanText(v, max) {
 const CONTROL = new Set([
   'start', 'pick', 'judge', 'reveal', 'clearBuzz', 'continue', 'nextRound',
   'finalShowClue', 'finalLock', 'finalJudge', 'setScore', 'setChooser', 'removePlayer',
-  'settings',
+  'settings', 'finalBrowse', 'finalChoose', 'addPlayer',
 ]);
 
 /**
@@ -217,7 +225,7 @@ function apply(state, action, actor) {
 
   switch (action.type) {
     case 'join': {
-      if (actor.role !== 'player') return state;
+      if (actor.role !== 'player' || s.settings.buzzers) return state; // real-buzzer games have no phone players
       const name = cleanText(action.name, 24);
       if (!name || !actor.id) return state;
       const existing = player(s, actor.id);
@@ -234,8 +242,20 @@ function apply(state, action, actor) {
       return s;
     }
 
+    case 'addPlayer': {
+      // Real-buzzer games: the quizmaster adds players by name.
+      const name = cleanText(action.name, 24);
+      if (!name || !s.settings.buzzers) return state;
+      if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return state;
+      s.nextLocalId = (s.nextLocalId || 0) + 1;
+      s.players.push({ id: `local-${s.nextLocalId}`, name, score: 0 });
+      return s;
+    }
+
     case 'settings': {
+      const mode = s.settings.buzzers;
       s.settings = cleanSettings({ ...s.settings, ...action.settings });
+      if (s.phase !== 'lobby') s.settings.buzzers = mode; // the mode is fixed once the game starts
       if (!s.settings.timers) s.timer = null;
       return s;
     }
@@ -281,9 +301,11 @@ function apply(state, action, actor) {
     }
 
     case 'buzz': {
-      if (s.phase !== 'clue' || !me || cur.dailyDouble || cur.buzzed) return state;
-      if (cur.wrong.includes(me.id)) return state;
-      cur.buzzed = me.id;
+      // A player's phone buzzes for itself; the quizmaster can buzz in anyone (real buzzers).
+      const who = isControl ? player(s, action.id) : me;
+      if (s.phase !== 'clue' || !who || cur.dailyDouble || cur.buzzed) return state;
+      if (cur.wrong.includes(who.id)) return state;
+      cur.buzzed = who.id;
       cur.timeUp = false;
       setTimer(s, 'answer', s.settings.answerSeconds * 1000, now);
       emit(s, 'buzz');
@@ -379,6 +401,10 @@ function apply(state, action, actor) {
         emit(s, 'boardFill');
       } else if (s.game.final && s.players.length) {
         startFinal(s);
+      } else if (s.game.finals.length && s.players.length) {
+        s.phase = 'finalPick';
+        const unused = s.game.finals.findIndex((_, i) => !s.finalsUsed.includes(i));
+        s.finalPick = unused === -1 ? 0 : unused;
       } else {
         s.phase = 'over';
         emit(s, 'win');
@@ -386,11 +412,28 @@ function apply(state, action, actor) {
       return s;
     }
 
+    case 'finalBrowse': {
+      if (s.phase !== 'finalPick' || !Number.isInteger(action.idx)) return state;
+      const n = s.game.finals.length;
+      s.finalPick = ((action.idx % n) + n) % n;
+      return s;
+    }
+
+    case 'finalChoose': {
+      if (s.phase !== 'finalPick') return state;
+      s.game.final = s.game.finals[s.finalPick];
+      if (!s.finalsUsed.includes(s.finalPick)) s.finalsUsed.push(s.finalPick);
+      startFinal(s);
+      return s;
+    }
+
     case 'finalWager': {
-      if (s.phase !== 'finalWager' || !me || !s.final.eligible.includes(me.id)) return state;
+      // From a player's phone, or typed in by the quizmaster from a paper wager.
+      const who = isControl ? player(s, action.id) : me;
+      if (s.phase !== 'finalWager' || !who || !s.final.eligible.includes(who.id)) return state;
       const amt = action.amount;
-      if (!Number.isInteger(amt) || amt < 0 || amt > Math.max(0, me.score)) return state;
-      s.final.wagers[me.id] = amt;
+      if (!Number.isInteger(amt) || amt < 0 || amt > Math.max(0, who.score)) return state;
+      s.final.wagers[who.id] = amt;
       return s;
     }
 
@@ -457,8 +500,8 @@ function baseView(s, full, now) {
     round: s.round,
     roundName: r.name,
     roundCount: s.game.rounds.length,
-    hasFinal: !!s.game.final,
-    finalName: s.game.final?.name ?? 'Final Round',
+    hasFinal: !!(s.game.final || s.game.finals.length),
+    finalName: s.game.final?.name ?? s.game.finals[0]?.name ?? 'Final Round',
     roundComplete: roundComplete(s),
     settings: { ...s.settings },
     event: { ...s.event },
@@ -489,6 +532,15 @@ function baseView(s, full, now) {
       answer: s.phase === 'answer' || full ? q.answer : null,
     };
     if (cur.dailyDouble) v.current.maxWager = maxDailyDoubleWager(s, cur.player);
+  }
+
+  if (s.phase === 'finalPick') {
+    const n = s.game.finals.length;
+    v.finalPick = { idx: s.finalPick, count: n };
+    if (full) {
+      const f = s.game.finals[s.finalPick];
+      Object.assign(v.finalPick, { category: f.category, clue: f.clue, answer: f.answer, used: s.finalsUsed.includes(s.finalPick) });
+    }
   }
 
   if (s.final && s.game.final) {

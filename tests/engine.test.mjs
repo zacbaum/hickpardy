@@ -206,3 +206,69 @@ test('settings are validated and views carry remaining time, not timestamps', ()
   s = reduce(s, act('pick', { c: 0, i: 0 }), HOST);
   assert.equal(publicView(s, T0 + 2000).timer.remaining, s.timer.ms - 2000);
 });
+
+/* ---------------- final bank ---------------- */
+
+test('final bank: quizmaster browses privately, chooses, and used options are skipped next time', () => {
+  const g = game();
+  delete g.final;
+  g.finals = [
+    { category: 'C0', clue: 'q0', answer: 'a0' },
+    { category: 'C1', clue: 'q1', answer: 'a1' },
+    { category: 'C2', clue: 'q2', answer: 'a2' },
+  ];
+  let s = setup(g);
+  s.finalsUsed = [0]; // used in an earlier game
+  s = reduce(s, { type: 'setScore', id: 'a', score: 500 }, HOST);
+  s = reduce(s, { type: 'nextRound' }, HOST);
+  assert.equal(s.phase, 'finalPick');
+  assert.equal(s.finalPick, 1, 'starts on the first unused option');
+  const pub = publicView(s);
+  assert.deepEqual(pub.finalPick, { idx: 1, count: 3 }, 'TV and players see no category or clue');
+  assert.equal(qmView(s).finalPick.answer, 'a1');
+  assert.equal(reduce(s, { type: 'finalBrowse', idx: 2 }, P('a')), s, 'players cannot browse');
+  s = reduce(s, { type: 'finalBrowse', idx: -1 }, { role: 'qm' });
+  assert.equal(s.finalPick, 2, 'wraps around');
+  s = reduce(s, { type: 'finalChoose' }, { role: 'qm' });
+  assert.equal(s.phase, 'finalWager');
+  assert.equal(publicView(s).final.category, 'C2');
+  assert.equal(publicView(s).final.clue, null);
+  assert.deepEqual(s.finalsUsed, [0, 2]);
+});
+
+test('a game file needs either a final or a valid finals bank entry', () => {
+  assert.throws(() => normalizeGame({ ...game(), final: undefined, finals: [{ category: 'x' }] }), /Final option 1/);
+});
+
+/* ---------------- real-buzzer mode ---------------- */
+
+test('real buzzers: quizmaster adds players, picks who buzzed, and enters final wagers', () => {
+  const QM = { role: 'qm' };
+  let s = newState(game(), Math.random, { buzzers: true });
+  assert.equal(reduce(s, { type: 'join', name: 'Phone' }, P('x')), s, 'no phone players');
+  s = reduce(s, { type: 'addPlayer', name: 'Ann' }, QM);
+  s = reduce(s, { type: 'addPlayer', name: 'Bob' }, QM);
+  assert.equal(reduce(s, { type: 'addPlayer', name: 'ann' }, QM), s, 'no duplicate names');
+  assert.equal(reduce(s, { type: 'addPlayer', name: 'Eve' }, P('x')), s, 'players cannot add');
+  const [ann, bob] = s.players.map((p) => p.id);
+  s = reduce(s, { type: 'settings', settings: { buzzers: false } }, QM);
+  assert.equal(s.settings.buzzers, false, 'mode can change in the lobby');
+  s = reduce(s, { type: 'settings', settings: { buzzers: true } }, QM);
+  s = reduce(s, { type: 'start' }, QM);
+  assert.equal(reduce(s, { type: 'settings', settings: { buzzers: false } }, QM).settings.buzzers, true, 'but not after starting');
+  s = reduce(s, { type: 'setChooser', id: ann }, QM);
+  s = reduce(s, act('pick', { c: 0, i: 0 }), QM);
+  s = reduce(s, act('buzz', { id: bob }), QM);
+  assert.equal(s.current.buzzed, bob);
+  assert.equal(s.timer.kind, 'answer');
+  s = reduce(s, act('judge', { correct: true }), QM);
+  assert.equal(s.players[1].score, 100);
+  s = reduce(s, { type: 'setScore', id: ann, score: 300 }, QM);
+  s = reduce(s, { type: 'continue' }, QM);
+  s = reduce(s, { type: 'nextRound' }, QM);
+  assert.equal(s.phase, 'finalWager');
+  assert.equal(reduce(s, { type: 'finalWager', id: ann, amount: 301 }, QM), s, 'capped at their score');
+  s = reduce(s, { type: 'finalWager', id: ann, amount: 300 }, QM);
+  s = reduce(s, { type: 'finalWager', id: bob, amount: 50 }, QM);
+  assert.deepEqual(s.final.wagers, { [ann]: 300, [bob]: 50 });
+});

@@ -1,0 +1,3 @@
+node_modules/
+# Real question packs live here and never get pushed: the repo is public.
+private/

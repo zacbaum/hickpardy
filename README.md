@@ -60,6 +60,34 @@ and use the file picker (keeps the answers off the public repo).
 
 Join screen shows a QR code (vendored [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT) that opens the phone page with the room code filled in.
 
+### Category packs (recommended)
+
+A pack is a bank of categories plus preset games. On the setup screen you load it, pick a preset ("Game 1", "Tournament"…) and swap any category slot before creating the room. Categories already played are marked "(played)". The laptop remembers the last pack, so later games don't need the file again.
+
+```json
+{
+  "title": "Hickpardy! Christmas 2026",
+  "roundNames": ["First Round", "Double Round"],
+  "values": [[200, 400, 600, 800, 1000], [400, 800, 1200, 1600, 2000]],
+  "dailyDoubles": [1, 2],
+  "categories": [
+    { "name": "ABBA", "clues": [{ "clue": "easiest…", "answer": "…" }, "… 5 clues, easiest first"] }
+  ],
+  "games": [{ "name": "Game 1", "rounds": [["ABBA", "…6 names"], ["…6 names"]] }],
+  "finals": [{ "category": "Canadian History", "clue": "…", "answer": "…" }]
+}
+```
+
+- Values come from the round a category is played in, so any category fits any round.
+- `finals` is a bank: when the final round starts, the quizmaster's phone browses it privately and picks one. Options used in earlier games are flagged.
+- Keep real packs in `private/` (git-ignored) and load them with the file picker.
+
+### Real-buzzer mode
+
+Choose "Real buzzers" under *How do players buzz in?* on the setup screen. Nobody joins by phone except the quizmaster (the TV's QR code pre-ticks "I'm the quizmaster"); players are added by name on the laptop or the quizmaster's phone. When someone buzzes, the quizmaster taps their name (laptop: number keys 1–9), then ✓ or ✗. Daily Double and Final wagers are told to / written for the quizmaster, who types them in; Final answers go on paper and the TV prompts "Show us your answer!" before the quizmaster rules. Timers work as usual.
+
+Only one quizmaster can join a game; a second phone trying to join as quizmaster is turned away (the same name can rejoin).
+
 ## Dev
 
 ```

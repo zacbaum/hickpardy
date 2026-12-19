@@ -32,7 +32,12 @@ let scoresOpen = false;
 function paint(html) {
   if (html === lastHtml) return;
   lastHtml = html;
+  // Keep focus (and a half-typed number) in the wager/score box being edited.
+  const a = document.activeElement;
+  const key = a?.dataset?.fwager ? `[data-fwager="${a.dataset.fwager}"]` : a?.dataset?.setscore ? `[data-setscore="${a.dataset.setscore}"]` : null;
+  const typed = key ? a.value : null;
   app.innerHTML = html;
+  if (key) { const el = app.querySelector(key); if (el) { el.value = typed; el.focus(); } }
   // Restore a Final answer draft (kept out of the HTML so typing never triggers a repaint).
   const ta = app.querySelector('[data-form="finalAnswer"] textarea');
   if (ta) ta.value = myFinalAnswer;
@@ -51,7 +56,7 @@ function renderJoin(message = '') {
       <h1>Hickpardy!</h1>
       <label>Room code<input id="code" autocomplete="off" autocapitalize="characters" maxlength="4" value="${esc(params.get('room') || '')}" required></label>
       <label>Your name (or team name)<input id="name" maxlength="24" value="${esc(last.name || '')}" required></label>
-      <label class="check"><input type="checkbox" id="qm"> I'm the quizmaster</label>
+      <label class="check"><input type="checkbox" id="qm" ${params.get('qm') ? 'checked' : ''}> I'm the quizmaster</label>
       <button class="big">Join</button>
       <p class="err">${esc(message)}</p>
       <p class="small"><a href="host.html">Host a game on this device</a></p>
@@ -79,6 +84,14 @@ async function connect() {
       link.send({ t: 'hello', id: myId, name: session.name, role: session.role });
     },
     onData: (msg) => {
+      if (msg.t === 'reject') {
+        // Turned away (e.g. there's already a quizmaster): back to the join form.
+        sessionStorage.removeItem(SESSION);
+        view = null;
+        link?.close();
+        renderJoin(msg.reason);
+        return;
+      }
       if (msg.t !== 'view') return;
       view = msg.view;
       role = msg.role;
@@ -159,6 +172,9 @@ function renderPlayer() {
         body = `<button class="buzzer live ${buzzPending ? 'pending' : ''}" id="buzz">${v.settings.christmas ? SANTA_HAT : ''}BUZZ</button>`;
       }
       break;
+    case 'finalPick':
+      body = `<p class="msg">${esc(v.finalName)} coming up…<br><small>The quizmaster is choosing the category.</small></p>`;
+      break;
     case 'finalWager': {
       const f = v.final;
       if (!f.eligible.includes(myId)) body = `<p class="msg">${esc(v.finalName)}: ${esc(f.category)}<br><small>Only players above zero take part — enjoy the show!</small></p>`;
@@ -199,7 +215,11 @@ function renderQM() {
 
   switch (v.phase) {
     case 'lobby':
-      body = `<p>Players: ${v.players.map((p) => esc(p.name)).join(', ') || 'none yet'}</p>${qmButtons(v.players.length ? [['start', 'Start game', 'go']] : [])}`;
+      body = v.settings.buzzers ? `<p class="qcat">Real buzzers · add the players</p>
+        <form class="add-player" data-form="addPlayer"><input maxlength="24" placeholder="Name or team" autocomplete="off" required><button class="big">Add</button></form>
+        <ul class="qm-players">${v.players.map((p) => `<li>${esc(p.name)} <button data-remove="${esc(p.id)}">Remove</button></li>`).join('') || '<li><em>No players yet</em></li>'}</ul>
+        ${qmButtons(v.players.length ? [['start', 'Start game', 'go']] : [])}`
+        : `<p>Players: ${v.players.map((p) => esc(p.name)).join(', ') || 'none yet'}</p>${qmButtons(v.players.length ? [['start', 'Start game', 'go']] : [])}`;
       break;
     case 'board':
       body = `<p>${v.roundComplete ? '<b>Round complete.</b>' : `<b>${esc(nameOf(v.chooser))}</b> picks. Tap their choice:`}</p>
@@ -212,26 +232,41 @@ function renderQM() {
       break;
     case 'wager':
       body = `<p class="qcat">${esc(cur.category)} · DAILY DOUBLE</p>
-        <p>${esc(nameOf(cur.player))} is wagering on their phone (max ${money(cur.maxWager)}).</p>
+        <p>${v.settings.buzzers ? `Ask <b>${esc(nameOf(cur.player))}</b> for their wager` : `${esc(nameOf(cur.player))} is wagering on their phone`} (max ${money(cur.maxWager)}).</p>
         <p class="qclue">${esc(cur.clue)}</p><p class="qanswer">${esc(cur.answer)}</p>
-        ${wagerForm(cur.maxWager, 'qmdd', 'Or enter it for them:')}`;
+        ${wagerForm(cur.maxWager, 'qmdd', v.settings.buzzers ? 'Their wager:' : 'Or enter it for them:')}`;
       break;
     case 'clue': {
       const who = cur.dailyDouble ? cur.player : cur.buzzed;
       body = `${cur.timeUp ? `<p class="qtimeup">⏰ TIME'S UP — rule right or wrong</p>` : ''}<p class="qcat">${esc(cur.category)} · ${cur.dailyDouble ? `Daily Double (${money(cur.wager)})` : money(cur.value)}</p>
         <p class="qclue">${esc(cur.clue)}</p>
         <p class="qanswer">${esc(cur.answer)}</p>
-        <p class="qwho">${who ? `🔔 <b>${esc(nameOf(who))}</b>` : 'Buzzers open…'}${cur.wrong.length ? `<br><small>Out: ${cur.wrong.map((id) => esc(nameOf(id))).join(', ')}</small>` : ''}</p>
+        <p class="qwho">${who ? `🔔 <b>${esc(nameOf(who))}</b>` : v.settings.buzzers ? 'Who buzzed first?' : 'Buzzers open…'}${cur.wrong.length ? `<br><small>Out: ${cur.wrong.map((id) => esc(nameOf(id))).join(', ')}</small>` : ''}</p>
+        ${v.settings.buzzers && !who ? qmButtons(v.players.filter((p) => !cur.wrong.includes(p.id)).map((p) => [`buzz:${p.id}`, `🔔 ${esc(p.name)}`, 'buzzer-pick'])) : ''}
         ${qmButtons([...(who ? [['correct', '✓ Correct', 'go'], ['wrong', '✗ Wrong', 'stop']] : []), ...(cur.buzzed ? [['clearBuzz', 'Clear buzz']] : []), ['reveal', 'Nobody — reveal']])}`;
       break;
     }
     case 'answer':
       body = `<p class="qcat">${esc(cur.category)}</p><p class="qanswer">${esc(cur.answer)}</p>${qmButtons([['continue', 'Back to board', 'go']])}`;
       break;
+    case 'finalPick': {
+      const fp = v.finalPick;
+      body = `<p class="qcat">${esc(v.finalName)} · option ${fp.idx + 1} of ${fp.count}${fp.used ? ' · <span class="used">already used</span>' : ''}</p>
+        <p class="qcat">${esc(fp.category)}</p><p class="qclue">${esc(fp.clue)}</p><p class="qanswer">${esc(fp.answer)}</p>
+        <p class="small">Only you can see this. Players see the category once you choose.</p>
+        ${qmButtons([['finalPrev', '◀ Previous'], ['finalNext', 'Next ▶'], ['finalChoose', 'Use this one', 'go']])}`;
+      break;
+    }
     case 'finalWager':
     case 'finalClue': {
       const f = v.final;
-      const rows = f.eligible.map((id) => `<li>${esc(nameOf(id))}: wager ${f.wagers[id] === undefined ? '—' : money(f.wagers[id])}${v.phase === 'finalClue' ? ` · “${esc(f.answers[id] || '…')}”` : ''}</li>`).join('');
+      const rows = v.settings.buzzers && v.phase === 'finalWager'
+        // Real buzzers: wagers come in on paper and the quizmaster types them in.
+        ? f.eligible.map((id) => {
+          const max = Math.max(0, v.players.find((p) => p.id === id)?.score ?? 0);
+          return `<li class="row"><span>${esc(nameOf(id))} <small>(max ${money(max)})</small></span><input type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${f.wagers[id] ?? ''}" placeholder="wager" data-fwager="${esc(id)}"></li>`;
+        }).join('')
+        : f.eligible.map((id) => `<li>${esc(nameOf(id))}: wager ${f.wagers[id] === undefined ? '—' : money(f.wagers[id])}${v.phase === 'finalClue' && !v.settings.buzzers ? ` · “${esc(f.answers[id] || '…')}”` : ''}</li>`).join('');
       body = `<p class="qcat">${esc(v.finalName)} · ${esc(f.category)}</p><p class="qclue">${esc(f.clue)}</p><p class="qanswer">${esc(f.answer)}</p><ul>${rows}</ul>
         ${qmButtons(v.phase === 'finalWager' ? [['finalShowClue', 'Show clue', 'go']] : [['finalLock', 'Lock answers & reveal', 'go']])}`;
       break;
@@ -285,6 +320,7 @@ const ACT = {
   finalLock: { type: 'finalLock' },
   finalRight: { type: 'finalJudge', correct: true },
   finalWrong: { type: 'finalJudge', correct: false },
+  finalChoose: { type: 'finalChoose' },
 };
 
 // Buzz on pointerdown, not click: shaves the tap-release delay.
@@ -313,6 +349,12 @@ app.addEventListener('click', (e) => {
   } else if (t.dataset.pick) {
     const [c, i] = t.dataset.pick.split(',').map(Number);
     send({ type: 'pick', c, i });
+  } else if (t.dataset.act?.startsWith('buzz:')) {
+    send({ type: 'buzz', id: t.dataset.act.slice(5) });
+  } else if (t.dataset.remove) {
+    send({ type: 'removePlayer', id: t.dataset.remove });
+  } else if (t.dataset.act === 'finalPrev' || t.dataset.act === 'finalNext') {
+    send({ type: 'finalBrowse', idx: view.finalPick.idx + (t.dataset.act === 'finalNext' ? 1 : -1) });
   } else if (ACT[t.dataset.act]) {
     send(ACT[t.dataset.act]);
   }
@@ -333,6 +375,10 @@ app.addEventListener('toggle', (e) => {
 
 app.addEventListener('change', (e) => {
   if (e.target.id === 'chooser') send({ type: 'setChooser', id: e.target.value });
+  if (e.target.dataset.fwager) {
+    const n = Number(e.target.value);
+    if (Number.isInteger(n)) send({ type: 'finalWager', id: e.target.dataset.fwager, amount: n });
+  }
   if (e.target.dataset.setscore) {
     const n = Number(e.target.value);
     if (Number.isInteger(n)) send({ type: 'setScore', id: e.target.dataset.setscore, score: n });
@@ -344,6 +390,12 @@ app.addEventListener('submit', (e) => {
   if (!form) return;
   e.preventDefault();
   const kind = form.dataset.form;
+  if (kind === 'addPlayer') {
+    const input = form.querySelector('input');
+    send({ type: 'addPlayer', name: input.value });
+    input.value = '';
+    return;
+  }
   if (kind === 'finalAnswer') {
     myFinalAnswer = form.querySelector('textarea').value;
     send({ type: 'finalAnswer', text: myFinalAnswer });

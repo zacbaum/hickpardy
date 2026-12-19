@@ -186,3 +186,33 @@ button.allin { background: #b91c1c; color: #fff; font-weight: 700; padding: .9em
 @keyframes pulse { from { opacity: 1; } to { opacity: .6; } }
 .qm-toggles { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .8em; }
 .qm-toggles button { flex: 1; font-size: .85em; background: #000a2e; }
+
+/* ---------------- Setup: category picker ---------------- */
+.setup { max-width: 760px; }
+.setup h3 { margin: 1em 0 .4em; color: var(--gold); }
+.row-pick { display: flex; gap: .5em; margin: .6em 0; }
+button.pick { background: #000a2e; border: 1px solid #2a3b9a; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5em; }
+.slots select.dup { border-color: var(--bad); background: #3a0b12; }
+.qm .used { color: #ff8a8a; }
+
+/* ---------------- Real-buzzer mode ---------------- */
+.lobby-row { display: flex; align-items: center; justify-content: center; gap: 4vw; }
+.qr.small { width: min(22vw, 36vh); margin: 0; }
+.add-player { display: flex; flex-direction: column; gap: .6em; min-width: 26vw; }
+.add-player p { font-size: 2vw; color: var(--gold); font-weight: 800; margin: 0; }
+body.host .add-player input { font-size: 1.8vw; }
+body.host .add-player button { font-size: 1.6vw; background: var(--gold); color: #000a2e; font-weight: 800; }
+.qm .add-player { flex-direction: row; min-width: 0; }
+.qm .add-player button { width: auto; }
+.qm-players { list-style: none; padding: 0; margin: 0; }
+.qm-players li { display: flex; justify-content: space-between; align-items: center; padding: .4em 0; border-bottom: 1px solid #2a3b9a; }
+.qm-players button { font-size: .8em; padding: .3em .7em; }
+.qm-buttons .buzzer-pick { background: var(--gold); color: #000a2e; flex-basis: 45%; }
+.qm li.row { display: flex; align-items: center; gap: .6em; margin: .3em 0; }
+.qm li.row span { flex: 1; }
+.qm li.row input { width: 7em; }
+/* No phones: the podiums are the only score display, so make them big. */
+body.buzzmode .score { min-width: 14vw; padding: .5em 1em; }
+body.buzzmode .score .pname { font-size: 1.8vw; }
+body.buzzmode .score .pval { font-size: 3.4vw; }

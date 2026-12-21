@@ -218,9 +218,11 @@ async function renderSetup() {
     builder.innerHTML = `
       <h2>2. Pick the categories</h2>
       <label>Start from
-        <select id="preset">${pack.games.map((g, i) => `<option value="${i}" ${i === presetIdx ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
+        <select id="preset">${pack.games.map((g, i) => `<option value="${i}" ${i === presetIdx ? 'selected' : ''}>${esc(g.name)}${g.players?.length ? ` — ${esc(g.players.join(', '))}` : ''}</option>`).join('')}
           <option value="-1" ${!preset ? 'selected' : ''}>Custom (empty)</option></select>
       </label>
+      ${preset?.players?.length ? `<p class="who-plays">Playing: <b>${esc(preset.players.join(', '))}</b>
+        <span class="small">${$('s-buzzers').value === 'real' ? '(added automatically when you create the room)' : '(they join on their phones)'}</span></p>` : ''}
       ${rounds.map((slots, r) => `
         <h3>${esc(pack.roundNames[r] || `Round ${r + 1}`)}</h3>
         <div class="slots">${slots.map((name, i) => `
@@ -278,6 +280,7 @@ async function renderSetup() {
   };
 
   $('s-christmas').addEventListener('change', (e) => setSnow(e.target.checked));
+  $('s-buzzers').addEventListener('change', () => { if (chosen?.pack) renderBuilder(chosen.pack, Number($('preset')?.value ?? 0)); });
   setSnow(st.christmas);
   $('resume')?.addEventListener('click', () => openRoom(saved.code, saved.state));
   $('useLast')?.addEventListener('click', () => load(lastPack, 'this laptop'));
@@ -298,8 +301,11 @@ async function renderSetup() {
       if (chosen?.pack) {
         const { pack } = chosen;
         const rounds = slotValues();
-        const presetName = pack.games[Number($('preset').value)]?.name || '';
-        const s = newState(buildGame(pack, rounds, presetName), Math.random, readSettings());
+        const preset = pack.games[Number($('preset').value)];
+        const presetName = preset?.name || '';
+        let s = newState(buildGame(pack, rounds, presetName), Math.random, readSettings());
+        // Real buzzers: this game's players are known in advance, so add them now.
+        if (s.settings.buzzers) for (const name of preset?.players || []) s = reduce(s, { type: 'addPlayer', name }, { role: 'host' });
         s.packTitle = pack.title || 'pack';
         s.finalsUsed = JSON.parse(localStorage.getItem(finalsKey(pack)) || '[]');
         const played = new Set(JSON.parse(localStorage.getItem(playedKey(pack)) || '[]'));

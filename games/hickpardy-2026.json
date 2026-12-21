@@ -1,0 +1,1442 @@
+{
+ "title": "Hickpardy! Christmas 2026",
+ "roundNames": [
+  "First Round",
+  "Double Round"
+ ],
+ "values": [
+  [
+   200,
+   400,
+   600,
+   800,
+   1000
+  ],
+  [
+   400,
+   800,
+   1200,
+   1600,
+   2000
+  ]
+ ],
+ "dailyDoubles": [
+  1,
+  2
+ ],
+ "categories": [
+  {
+   "name": "Oh, Canada!",
+   "clues": [
+    {
+     "clue": "Canada’s largest province by area",
+     "answer": "Quebec"
+    },
+    {
+     "clue": "It's the only officially bilingual province",
+     "answer": "New Brunswick"
+    },
+    {
+     "clue": "Explorers hunted for centuries for this sea route through Canada’s Arctic islands, linking the Atlantic and Pacific",
+     "answer": "The Northwest Passage"
+    },
+    {
+     "clue": "The largest lake lying entirely within Canada",
+     "answer": "Great Bear Lake"
+    },
+    {
+     "clue": "Canada's highest mountain",
+     "answer": "Mount Logan"
+    }
+   ]
+  },
+  {
+   "name": "Board Games",
+   "clues": [
+    {
+     "clue": "The only chess piece that can jump over other pieces",
+     "answer": "The knight"
+    },
+    {
+     "clue": "In Scrabble, the Q and the Z are each worth this many points",
+     "answer": "10"
+    },
+    {
+     "clue": "Catan's five resources are brick, lumber, ore, grain and this",
+     "answer": "Wool (sheep)"
+    },
+    {
+     "clue": "Trivial Pursuit was invented in 1979 by two newspapermen in this Canadian city",
+     "answer": "Montreal"
+    },
+    {
+     "clue": "In Risk, holding this continent earns the biggest bonus: 7 armies",
+     "answer": "Asia"
+    }
+   ]
+  },
+  {
+   "name": "Potpourri",
+   "clues": [
+    {
+     "clue": "The number of players a baseball team has on the field on defence",
+     "answer": "9"
+    },
+    {
+     "clue": "The total number of dots on a standard six-sided die",
+     "answer": "21"
+    },
+    {
+     "clue": "In the Gettysburg Address, \"four score and seven years\" adds up to this many years",
+     "answer": "87"
+    },
+    {
+     "clue": "The only letter that doesn't appear in any U.S. state's name",
+     "answer": "Q"
+    },
+    {
+     "clue": "A googol is a 1 followed by this many zeros",
+     "answer": "100"
+    }
+   ]
+  },
+  {
+   "name": "Ends with \"OO\"",
+   "clues": [
+    {
+     "clue": "Australian marsupial that hops and carries its baby in a pouch",
+     "answer": "Kangaroo"
+    },
+    {
+     "clue": "A dome-shaped shelter built from blocks of snow",
+     "answer": "Igloo"
+    },
+    {
+     "clue": "The giant panda's favourite food",
+     "answer": "Bamboo"
+    },
+    {
+     "clue": "A Swiss-style clock with a little bird that pops out on the hour",
+     "answer": "Cuckoo (clock)"
+    },
+    {
+     "clue": "Long Aboriginal Australian wind instrument made from a termite-hollowed branch",
+     "answer": "Didgeridoo"
+    }
+   ]
+  },
+  {
+   "name": "Christmas Movies",
+   "clues": [
+    {
+     "clue": "In \"Home Alone\", Kevin's family flies off to this city without him",
+     "answer": "Paris"
+    },
+    {
+     "clue": "He played Buddy, the human raised by elves, in \"Elf\"",
+     "answer": "Will Ferrell"
+    },
+    {
+     "clue": "Hugh Grant's job in \"Love Actually\", which comes with a dance down the stairs",
+     "answer": "British Prime Minister"
+    },
+    {
+     "clue": "In \"It's a Wonderful Life\", this happens every time a bell rings",
+     "answer": "An angel gets his wings"
+    },
+    {
+     "clue": "\"Die Hard\" takes place at the Christmas party in this Los Angeles tower",
+     "answer": "Nakatomi Plaza"
+    }
+   ]
+  },
+  {
+   "name": "Hockey Night",
+   "clues": [
+    {
+     "clue": "Coach's Corner's loud-suited, louder-voiced commentator",
+     "answer": "Don Cherry"
+    },
+    {
+     "clue": "\"The Great One\" (though, not so much anymore...!)",
+     "answer": "Wayne Gretzky"
+    },
+    {
+     "clue": "\"The Rocket\", the first player to score 50 goals in 50 games",
+     "answer": "Maurice Richard"
+    },
+    {
+     "clue": "The year of the Toronto Maple Leafs' most recent Stanley Cup",
+     "answer": "1967"
+    },
+    {
+     "clue": "The Montreal Canadiens' record number of Stanley Cups",
+     "answer": "24"
+    }
+   ]
+  },
+  {
+   "name": "Canadian Heritage Moments",
+   "clues": [
+    {
+     "clue": "Saskatchewan Roughriders fans famously wear these, hollowed out, as helmets",
+     "answer": "Watermelons"
+    },
+    {
+     "clue": "In 2012, a small monkey in a shearling coat was found wandering the parking lot of this Toronto store",
+     "answer": "IKEA"
+    },
+    {
+     "clue": "In 2015, Toronto held a sidewalk vigil, with candles and flowers, for \"Conrad\", a dead one of these",
+     "answer": "Raccoon"
+    },
+    {
+     "clue": "At the 2002 Salt Lake City Olympics, a Canadian ice maker secretly buried this under centre ice; both Canadian hockey teams won gold",
+     "answer": "A loonie"
+    },
+    {
+     "clue": "In 2011–12, thieves quietly drained about $18 million worth of this from a Quebec warehouse",
+     "answer": "Maple syrup"
+    }
+   ]
+  },
+  {
+   "name": "Before & After",
+   "clues": [
+    {
+     "clue": "Disney princess with a poisoned apple meets Bing Crosby's holiday classic",
+     "answer": "Snow White Christmas"
+    },
+    {
+     "clue": "The boy wizard meets the spinning tool for shaping clay",
+     "answer": "Harry Potter's wheel"
+    },
+    {
+     "clue": "Da Vinci's famous smiler meets Springfield's sax-playing middle child",
+     "answer": "Mona Lisa Simpson"
+    },
+    {
+     "clue": "CBC's Saturday hockey broadcast meets the honking bird",
+     "answer": "Hockey Night in Canada Goose"
+    },
+    {
+     "clue": "Bobby Helms' 1957 Christmas hit meets the B-52s' party song about a crustacean",
+     "answer": "Jingle Bell Rock Lobster"
+    }
+   ]
+  },
+  {
+   "name": "Prime Ministers",
+   "clues": [
+    {
+     "clue": "Canada's first prime minister",
+     "answer": "Sir John A. Macdonald"
+    },
+    {
+     "clue": "Before becoming PM in 2025, he ran both the Bank of Canada and the Bank of England",
+     "answer": "Mark Carney"
+    },
+    {
+     "clue": "Prime minister from 2006 to 2015",
+     "answer": "Stephen Harper"
+    },
+    {
+     "clue": "Canada's only woman prime minister, for about four months in 1993",
+     "answer": "Kim Campbell"
+    },
+    {
+     "clue": "Canada's longest-serving PM, he held séances to talk to his late mother",
+     "answer": "William Lyon Mackenzie King"
+    }
+   ]
+  },
+  {
+   "name": "Sitcoms",
+   "clues": [
+    {
+     "clue": "Central Perk was this show's coffee shop",
+     "answer": "Friends"
+    },
+    {
+     "clue": "Dunder Mifflin's Scranton branch",
+     "answer": "The Office"
+    },
+    {
+     "clue": "The Rose family lose their fortune and move to a small town they once bought as a joke",
+     "answer": "Schitt's Creek"
+    },
+    {
+     "clue": "Kramer’s rarely used first name on “Seinfeld”",
+     "answer": "Cosmo"
+    },
+    {
+     "clue": "\"Letterkenny\" is set in a fictional small town in this province",
+     "answer": "Ontario"
+    }
+   ]
+  },
+  {
+   "name": "Canadian Celebrities",
+   "clues": [
+    {
+     "clue": "The Quebec singer who’s heart will go on",
+     "answer": "Celine Dion"
+    },
+    {
+     "clue": "Pop star raised in Stratford, Ontario, discovered on YouTube",
+     "answer": "Justin Bieber"
+    },
+    {
+     "clue": "Vancouver-born actor who now co-owns a “fresh” telecom company",
+     "answer": "Ryan Reynolds"
+    },
+    {
+     "clue": "This Scarborough-born comedian is no ogre, but voiced one",
+     "answer": "Mike Myers"
+    },
+    {
+     "clue": "Born in Sudbury, he hosted a famous TV quiz show for more than 35 years",
+     "answer": "Alex Trebek"
+    }
+   ]
+  },
+  {
+   "name": "Famous Canadian Scandals",
+   "clues": [
+    {
+     "clue": "At the 1988 Seoul Olympics this sprinter lost his 100-metre gold after testing positive for steroids",
+     "answer": "Ben Johnson"
+    },
+    {
+     "clue": "In 2013 this Toronto mayor admitted smoking crack \"probably in one of my drunken stupors\"",
+     "answer": "Rob Ford"
+    },
+    {
+     "clue": "The early-2000s “sponsorship scandal” sent federal ad money to Liberal-friendly firms in this province",
+     "answer": "Quebec"
+    },
+    {
+     "clue": "In 2020, a federal student-grant program run by the Kielburger brothers' charity became a scandal for Trudeau",
+     "answer": "WE Charity"
+    },
+    {
+     "clue": "The 1873 Pacific Scandal, over railway-contract cash, brought down this prime minister",
+     "answer": "Sir John A. Macdonald"
+    }
+   ]
+  },
+  {
+   "name": "Pixar",
+   "clues": [
+    {
+     "clue": "Woody's space-ranger rival turned best friend",
+     "answer": "Buzz Lightyear"
+    },
+    {
+     "clue": "The forgetful blue tang in \"Finding Nemo\"",
+     "answer": "Dory"
+    },
+    {
+     "clue": "In \"Up\", Carl's house takes flight thanks to thousands of these",
+     "answer": "Balloons"
+    },
+    {
+     "clue": "Remy the rat becomes a chef in this city in \"Ratatouille\"",
+     "answer": "Paris"
+    },
+    {
+     "clue": "In “WALL-E”, the lonely robot replays a videotape of this 1969 musical",
+     "answer": "Hello, Dolly!"
+    }
+   ]
+  },
+  {
+   "name": "Potpourri (Game 2)",
+   "clues": [
+    {
+     "clue": "Known as the Red Planet",
+     "answer": "Mars"
+    },
+    {
+     "clue": "The world's tallest animal",
+     "answer": "Giraffe"
+    },
+    {
+     "clue": "The number of hearts an octopus has",
+     "answer": "3"
+    },
+    {
+     "clue": "The language with the most native speakers in the world",
+     "answer": "Mandarin Chinese"
+    },
+    {
+     "clue": "The dot over a lowercase i or j",
+     "answer": "A tittle"
+    }
+   ],
+   "label": "Potpourri"
+  },
+  {
+   "name": "Ends with \"ING\"",
+   "clues": [
+    {
+     "clue": "Where you'd hear \"I do\"",
+     "answer": "Wedding"
+    },
+    {
+     "clue": "A Scandinavian seafaring raider",
+     "answer": "Viking"
+    },
+    {
+     "clue": "The ice sport played with stones and brooms",
+     "answer": "Curling"
+    },
+    {
+     "clue": "The puffy batter side served with roast beef, named after a northern English county",
+     "answer": "Yorkshire pudding"
+    },
+    {
+     "clue": "A black tea named for a district in India's West Bengal",
+     "answer": "Darjeeling"
+    }
+   ]
+  },
+  {
+   "name": "Slogans & Jingles",
+   "clues": [
+    {
+     "clue": "“The Breakfast of Champions”",
+     "answer": "Wheaties"
+    },
+    {
+     "clue": "\"Just do it\"",
+     "answer": "Nike"
+    },
+    {
+     "clue": "“Think different”",
+     "answer": "Apple"
+    },
+    {
+     "clue": "\"The quicker picker-upper\"",
+     "answer": "Bounty"
+    },
+    {
+     "clue": "\"Melts in your mouth, not in your hand\"",
+     "answer": "M&M's"
+    }
+   ]
+  },
+  {
+   "name": "ABBA",
+   "clues": [
+    {
+     "clue": "This 2008 movie musical starring Meryl Streep is built entirely from ABBA songs",
+     "answer": "Mamma Mia!"
+    },
+    {
+     "clue": "ABBA's 1974 Eurovision-winning song shares its name with the battle where Napoleon met his defeat",
+     "answer": "Waterloo"
+    },
+    {
+     "clue": "In “Fernando”, the singer remembers the night they crossed this river",
+     "answer": "The Rio Grande"
+    },
+    {
+     "clue": "ABBA's name is made from the members' first initials: Agnetha, Björn, Benny and this woman",
+     "answer": "Anni-Frid (Frida)"
+    },
+    {
+     "clue": "Benny and Björn wrote this 1984 musical, with Tim Rice, about a Cold War championship match",
+     "answer": "Chess"
+    }
+   ]
+  },
+  {
+   "name": "Snacks & Cereal",
+   "clues": [
+    {
+     "clue": "Tony the Tiger says these are \"Grrreat!\"",
+     "answer": "Frosted Flakes"
+    },
+    {
+     "clue": "The \"Caramilk secret\" is how they get this inside the bar",
+     "answer": "The caramel"
+    },
+    {
+     "clue": "The Canadian chip flavour that mixes ketchup, barbecue, salt & vinegar and sour cream & onion",
+     "answer": "All dressed"
+    },
+    {
+     "clue": "Jos. Louis cakes are named after two sons of the founders of this Quebec bakery",
+     "answer": "Vachon"
+    },
+    {
+     "clue": "Canadian Smarties are chocolate; in the U.S., “Smarties” are what we call these chalky candies",
+     "answer": "Rockets"
+    }
+   ]
+  },
+  {
+   "name": "Canadian Icons",
+   "clues": [
+    {
+     "clue": "Boiled in honey water, then baked in a wood-fired oven, it's this city's style of bagel",
+     "answer": "Montreal"
+    },
+    {
+     "clue": "The Hudson's Bay point blanket's stripes are green, red, yellow and this colour",
+     "answer": "Indigo"
+    },
+    {
+     "clue": "This store's paper \"money\" features a Scotsman named Sandy McTire",
+     "answer": "Canadian Tire"
+    },
+    {
+     "clue": "The Bluenose, the schooner on the dime, was built in this province",
+     "answer": "Nova Scotia"
+    },
+    {
+     "clue": "Montreal smoked-meat deli, open since 1928, that Celine Dion became part-owner of",
+     "answer": "Schwartz's"
+    }
+   ]
+  },
+  {
+   "name": "Big Things",
+   "clues": [
+    {
+     "clue": "Named for Ontario's cottage country, this slatted wooden lawn chair gets built supersized as a selfie stop",
+     "answer": "Muskoka chair"
+    },
+    {
+     "clue": "Sudbury's 9-metre landmark is a giant replica of this coin",
+     "answer": "A nickel (the Big Nickel)"
+    },
+    {
+     "clue": "Wawa, Ontario, greets Trans-Canada drivers with a giant one of these",
+     "answer": "Canada goose"
+    },
+    {
+     "clue": "Glendon, Alberta, shows off a giant one of these, speared on a fork",
+     "answer": "Pierogi"
+    },
+    {
+     "clue": "Vulcan, Alberta, cashes in on its name with a giant replica of this",
+     "answer": "The Starship Enterprise"
+    }
+   ]
+  },
+  {
+   "name": "Lord of the Rings",
+   "clues": [
+    {
+     "clue": "Bilbo and Frodo's hobbit-hole home in Hobbiton",
+     "answer": "Bag End"
+    },
+    {
+     "clue": "Gandalf's horse, the lord of all horses",
+     "answer": "Shadowfax"
+    },
+    {
+     "clue": "Aragorn's sword, reforged from the shards of Narsil",
+     "answer": "Andúril"
+    },
+    {
+     "clue": "Frodo’s fake name at the Prancing Pony in Bree, moments before he slips on the Ring",
+     "answer": "Underhill"
+    },
+    {
+     "clue": "The name of Saruman’s black tower at Isengard",
+     "answer": "Orthanc"
+    }
+   ]
+  },
+  {
+   "name": "Gen Z Slang",
+   "clues": [
+    {
+     "clue": "Short for \"suspicious\", this word got a big boost from the game Among Us",
+     "answer": "Sus"
+    },
+    {
+     "clue": "Oxford's 2023 Word of the Year, it means charm or flirting skill",
+     "answer": "Rizz"
+    },
+    {
+     "clue": "\"Delulu\" is short for this",
+     "answer": "Delusional"
+    },
+    {
+     "clue": "Someone who is far too online is told to go do this",
+     "answer": "Touch grass"
+    },
+    {
+     "clue": "To \"glaze\" someone is to do this, embarrassingly",
+     "answer": "Over-praise them (suck up)"
+    }
+   ]
+  },
+  {
+   "name": "Who Did It?",
+   "clues": [
+    {
+     "clue": "Tony gifted Kathy and Ali got some reassuring bedtime reading on this topic after bears kept visiting their new cottage",
+     "answer": "Bear Attacks"
+    },
+    {
+     "clue": "From a young age, this person has been Infamous for spit-misting birthday cakes",
+     "answer": "John"
+    },
+    {
+     "clue": "This person once turned a picnic table into a canoe",
+     "answer": "Grandad"
+    },
+    {
+     "clue": "They were responsible for a \"sprout bomb\" one Christmas",
+     "answer": "Zac"
+    },
+    {
+     "clue": "While others were having a wild wee, this person was busy trying to find their boot",
+     "answer": "Tiffany"
+    }
+   ]
+  },
+  {
+   "name": "Iconic Canadian Things",
+   "clues": [
+    {
+     "clue": "A 1999 ad taught kids to question TV by showing this tiny creature living in a Canadian home",
+     "answer": "The House Hippo"
+    },
+    {
+     "clue": "Chris Hadfield recorded this David Bowie song aboard the International Space Station in 2013",
+     "answer": "Space Oddity"
+    },
+    {
+     "clue": "In Ontario and Quebec, milk often comes in these, three to a pack",
+     "answer": "Bags"
+    },
+    {
+     "clue": "\"Joe\" ranted \"I am Canadian!\" in a famous 2000 ad for this brewer",
+     "answer": "Molson"
+    },
+    {
+     "clue": "These short CBC wildlife films, which opened with a mournful flute, made the loon famous",
+     "answer": "Hinterland Who's Who"
+    }
+   ]
+  },
+  {
+   "name": "Bruce Springsteen",
+   "clues": [
+    {
+     "clue": "\"Tramps like us, baby we were…\" this, the title of his 1975 breakthrough",
+     "answer": "Born to Run"
+    },
+    {
+     "clue": "Springsteen’s saxophonist, “the Big Man”",
+     "answer": "Clarence Clemons"
+    },
+    {
+     "clue": "A young Courteney Cox gets pulled up on stage in his video for this 1984 song",
+     "answer": "Dancing in the Dark"
+    },
+    {
+     "clue": "His stark 1982 album, recorded alone on a four-track tape machine at home",
+     "answer": "Nebraska"
+    },
+    {
+     "clue": "He won an Oscar for this song from the 1993 Tom Hanks film of the same city's name",
+     "answer": "Streets of Philadelphia"
+    }
+   ]
+  },
+  {
+   "name": "Monty Python",
+   "clues": [
+    {
+     "clue": "In \"Holy Grail\", the Knights Who Say this word demand a shrubbery",
+     "answer": "Ni!"
+    },
+    {
+     "clue": "With both arms cut off, the Black Knight insists, \"It's just a…\" this",
+     "answer": "Flesh wound"
+    },
+    {
+     "clue": "This breed of parrot was not dead, but rather, \"pining for the fjords\"",
+     "answer": "Norwegian Blue"
+    },
+    {
+     "clue": "According to one sketch, nobody expects this",
+     "answer": "The Spanish Inquisition"
+    },
+    {
+     "clue": "The only American-born Python, he made the animations and later directed \"Brazil\"",
+     "answer": "Terry Gilliam"
+    }
+   ]
+  },
+  {
+   "name": "Potpourri (Game 3)",
+   "clues": [
+    {
+     "clue": "The number of strings on a standard violin",
+     "answer": "4"
+    },
+    {
+     "clue": "In Roman numerals, M stands for this number",
+     "answer": "1,000"
+    },
+    {
+     "clue": "The only planet in our solar system named after a female god",
+     "answer": "Venus"
+    },
+    {
+     "clue": "The smallest bone in the human body is found here",
+     "answer": "The ear"
+    },
+    {
+     "clue": "Scotland's national animal, which doesn't exist",
+     "answer": "The unicorn"
+    }
+   ],
+   "label": "Potpourri"
+  },
+  {
+   "name": "Ends with \"ICE\"",
+   "clues": [
+    {
+     "clue": "More than one mouse",
+     "answer": "Mice"
+    },
+    {
+     "clue": "The grain in risotto and sushi",
+     "answer": "Rice"
+    },
+    {
+     "clue": "Black candy people either love or hate",
+     "answer": "Licorice"
+    },
+    {
+     "clue": "A partner in crime",
+     "answer": "Accomplice"
+    },
+    {
+     "clue": "A ceremonial drinking cup, like the Holy Grail, or perhaps something poisoned...",
+     "answer": "Chalice"
+    }
+   ]
+  },
+  {
+   "name": "Famous Dogs",
+   "clues": [
+    {
+     "clue": "Charlie Brown's beagle",
+     "answer": "Snoopy"
+    },
+    {
+     "clue": "The talking golden retriever in \"Up\" who gets distracted by squirrels",
+     "answer": "Dug"
+    },
+    {
+     "clue": "Dorothy's dog in \"The Wizard of Oz\"",
+     "answer": "Toto"
+    },
+    {
+     "clue": "The slobbering St. Bernard of a 1992 family comedy, named after a composer",
+     "answer": "Beethoven"
+    },
+    {
+     "clue": "The Soviet dog who became the first animal to orbit Earth, in 1957",
+     "answer": "Laika"
+    }
+   ]
+  },
+  {
+   "name": "The Beatles",
+   "clues": [
+    {
+     "clue": "The Beatles’ first single, released in 1962",
+     "answer": "Love Me Do"
+    },
+    {
+     "clue": "The Beatles’ final live performance, in January 1969, was a surprise gig in this unusual spot",
+     "answer": "The rooftop of their Apple office (in London)"
+    },
+    {
+     "clue": "John Lennon's 1966 remark that the Beatles were \"more popular than\" this sparked record burnings",
+     "answer": "Jesus"
+    },
+    {
+     "clue": "Their 1969 album, named after the London street on its famous cover",
+     "answer": "Abbey Road"
+    },
+    {
+     "clue": "Often called the “fifth Beatle”, he signed them to Parlophone",
+     "answer": "George Martin"
+    }
+   ]
+  },
+  {
+   "name": "Movie Quotes",
+   "clues": [
+    {
+     "clue": "\"Life is like a box of chocolates\"",
+     "answer": "Forrest Gump"
+    },
+    {
+     "clue": "“I see dead people”",
+     "answer": "The Sixth Sense"
+    },
+    {
+     "clue": "\"Nobody puts Baby in a corner\"",
+     "answer": "Dirty Dancing"
+    },
+    {
+     "clue": "\"You're gonna need a bigger boat\"",
+     "answer": "Jaws"
+    },
+    {
+     "clue": "“I am serious... and don’t call me Shirley”",
+     "answer": "Airplane!"
+    }
+   ]
+  },
+  {
+   "name": "Anagrams",
+   "clues": [
+    {
+     "clue": "Rearrange LISTEN into a word meaning quiet",
+     "answer": "Silent"
+    },
+    {
+     "clue": "Rearrange ELVIS into what some fans say the King still does",
+     "answer": "Lives"
+    },
+    {
+     "clue": "DORMITORY becomes this fitting two-word description",
+     "answer": "Dirty room"
+    },
+    {
+     "clue": "ASTRONOMER becomes this two-word stargazer",
+     "answer": "Moon starer"
+    },
+    {
+     "clue": "SCHOOLMASTER becomes this place where you'd find one",
+     "answer": "The classroom"
+    }
+   ]
+  },
+  {
+   "name": "Sports",
+   "clues": [
+    {
+     "clue": "The number of holes in a standard round of golf",
+     "answer": "18"
+    },
+    {
+     "clue": "The year the Toronto Raptors won their NBA championship",
+     "answer": "2019"
+    },
+    {
+     "clue": "The two years the Blue Jays won back-to-back World Series",
+     "answer": "1992 and 1993"
+    },
+    {
+     "clue": "Home of the Toronto Maple Leafs from 1931 to 1999",
+     "answer": "Maple Leaf Gardens"
+    },
+    {
+     "clue": "He scored the \"Golden Goal\" to win Olympic hockey gold in Vancouver in 2010",
+     "answer": "Sidney Crosby"
+    }
+   ]
+  },
+  {
+   "name": "Middle-earth",
+   "clues": [
+    {
+     "clue": "Arwen’s father, the lord of Rivendell",
+     "answer": "Elrond"
+    },
+    {
+     "clue": "The King of Rohan, freed from Saruman’s spell by Gandalf",
+     "answer": "Théoden"
+    },
+    {
+     "clue": "The giant spider who stings Frodo on the way into Mordor",
+     "answer": "Shelob"
+    },
+    {
+     "clue": "Gimli’s father, whom he names proudly when Aragorn meets him",
+     "answer": "Glóin"
+    },
+    {
+     "clue": "The name the Elves (and Faramir) use for Gandalf",
+     "answer": "Mithrandir"
+    }
+   ]
+  },
+  {
+   "name": "Rhyme Time",
+   "clues": [
+    {
+     "clue": "An overweight feline",
+     "answer": "Fat cat"
+    },
+    {
+     "clue": "A counterfeit serpent",
+     "answer": "Fake snake"
+    },
+    {
+     "clue": "A dill snack that costs five cents",
+     "answer": "Nickel pickle"
+    },
+    {
+     "clue": "An evil clergyman",
+     "answer": "Sinister minister"
+    },
+    {
+     "clue": "The cry of a large sea mammal",
+     "answer": "Whale wail"
+    }
+   ]
+  },
+  {
+   "name": "Science-ish",
+   "clues": [
+    {
+     "clue": "Plants take in this gas and give off oxygen",
+     "answer": "Carbon dioxide"
+    },
+    {
+     "clue": "The hardest natural substance",
+     "answer": "Diamond"
+    },
+    {
+     "clue": "The number of bones in an adult human body",
+     "answer": "206"
+    },
+    {
+     "clue": "The closest star to Earth",
+     "answer": "The Sun"
+    },
+    {
+     "clue": "The Sudbury Basin was formed about 1.8 billion years ago by this",
+     "answer": "A meteorite (asteroid) impact"
+    }
+   ]
+  },
+  {
+   "name": "Canadian Music: Name the Song",
+   "clues": [
+    {
+     "clue": "\"I got my first real six-string, bought it at the five-and-dime\"",
+     "answer": "Summer of '69 (Bryan Adams)"
+    },
+    {
+     "clue": "\"Okay, so you're a rocket scientist…\"",
+     "answer": "That Don't Impress Me Much (Shania Twain)"
+    },
+    {
+     "clue": "\"Don't it always seem to go that you don't know what you've got till it's gone\"",
+     "answer": "Big Yellow Taxi (Joni Mitchell)"
+    },
+    {
+     "clue": "\"We wouldn’t have to eat Kraft Dinner, but we would...\"",
+     "answer": "If I Had $1000000 (Barenaked Ladies)"
+    },
+    {
+     "clue": "\"I saw the constellations reveal themselves one star at a time\"",
+     "answer": "Bobcaygeon (The Tragically Hip)"
+    }
+   ]
+  },
+  {
+   "name": "Weird Christmas Traditions",
+   "clues": [
+    {
+     "clue": "Many families in Japan order Christmas dinner from this fast-food chain",
+     "answer": "KFC"
+    },
+    {
+     "clue": "In Norway, people hide these on Christmas Eve so witches can't steal them to fly on",
+     "answer": "Brooms"
+    },
+    {
+     "clue": "Catalonia's Tió de Nadal is one of these, with a smiley face; kids beat it with sticks until it \"poops\" presents",
+     "answer": "A log"
+    },
+    {
+     "clue": "Alpine folklore's horned, child-punishing companion of St. Nicholas",
+     "answer": "Krampus"
+    },
+    {
+     "clue": "In Caracas, Venezuela, many people get to early Christmas Mass this way, on streets closed to cars",
+     "answer": "Roller skates"
+    }
+   ]
+  },
+  {
+   "name": "Famous Duos",
+   "clues": [
+    {
+     "clue": "Batman's sidekick",
+     "answer": "Robin"
+    },
+    {
+     "clue": "Sonny's singing partner and ex-wife",
+     "answer": "Cher"
+    },
+    {
+     "clue": "Simon’s Co-“Art”-ist",
+     "answer": "Garfunkel"
+    },
+    {
+     "clue": "Meriwether Lewis's partner in exploring the American West",
+     "answer": "William Clark"
+    },
+    {
+     "clue": "Cheech’s comedy partner, a Canadian born in Edmonton",
+     "answer": "Tommy Chong"
+    }
+   ]
+  },
+  {
+   "name": "Ends with \"X\"",
+   "clues": [
+    {
+     "clue": "The 1999 Keanu Reeves film where you choose the red pill or the blue",
+     "answer": "The Matrix"
+    },
+    {
+     "clue": "Mythical bird reborn from its own ashes",
+     "answer": "Phoenix"
+    },
+    {
+     "clue": "Egyptian monument with a lion's body and a human head",
+     "answer": "The Sphinx"
+    },
+    {
+     "clue": "One of two days a year when day and night are about equal",
+     "answer": "Equinox"
+    },
+    {
+     "clue": "Smoked salmon on a bagel",
+     "answer": "Lox"
+    }
+   ]
+  },
+  {
+   "name": "Geography",
+   "clues": [
+    {
+     "clue": "Africa's longest river",
+     "answer": "The Nile"
+    },
+    {
+     "clue": "Australia's capital",
+     "answer": "Canberra"
+    },
+    {
+     "clue": "The country with more natural lakes than any other",
+     "answer": "Canada"
+    },
+    {
+     "clue": "The world’s largest island that isn’t a continent",
+     "answer": "Greenland"
+    },
+    {
+     "clue": "Thanks to its overseas territories, it has more time zones than any other country",
+     "answer": "France"
+    }
+   ]
+  },
+  {
+   "name": "Potpourri (Tournament of Champions)",
+   "clues": [
+    {
+     "clue": "The colour of an airplane's \"black box\"",
+     "answer": "Orange"
+    },
+    {
+     "clue": "The only U.S. state whose name is one syllable",
+     "answer": "Maine"
+    },
+    {
+     "clue": "The number of standard time zones across Canada",
+     "answer": "6"
+    },
+    {
+     "clue": "The plastic tip on the end of a shoelace",
+     "answer": "An aglet"
+    },
+    {
+     "clue": "In a standard deck, the only king without a moustache",
+     "answer": "The king of hearts"
+    }
+   ],
+   "label": "Potpourri"
+  },
+  {
+   "name": "Hick Family-isms",
+   "clues": [
+    {
+     "clue": "Matilda once poured a full bowl of this on her head",
+     "answer": "Spaghetti"
+    },
+    {
+     "clue": "John doesn’t even like this dessert, but would happily eat it if it means Zac got less",
+     "answer": "Pumpkin Pie"
+    },
+    {
+     "clue": "\"Don't talk to me while I'm doing ___\" - John",
+     "answer": "Battle"
+    },
+    {
+     "clue": "\"First of all...\", was followed by this guess",
+     "answer": "Garagator"
+    },
+    {
+     "clue": "The \"___ ___ Toilet Roll Holder\", what would be today’s prize",
+     "answer": "Alopecia Spanish"
+    }
+   ]
+  },
+  {
+   "name": "Name the Decade",
+   "clues": [
+    {
+     "clue": "Woodstock and the first moon landing",
+     "answer": "The 1960s"
+    },
+    {
+     "clue": "The October Crisis and Paul Henderson's Summit Series goal",
+     "answer": "The 1970s"
+    },
+    {
+     "clue": "Wayne Gretzky is traded to Los Angeles and the Berlin Wall falls",
+     "answer": "The 1980s"
+    },
+    {
+     "clue": "The Titanic sinks and the first Calgary Stampede is held",
+     "answer": "The 1910s"
+    },
+    {
+     "clue": "Canadian Confederation and the end of the U.S. Civil War",
+     "answer": "The 1860s"
+    }
+   ]
+  },
+  {
+   "name": "Oscar Winners",
+   "clues": [
+    {
+     "clue": "This Canadian directed \"Titanic\", winner of 11 Oscars",
+     "answer": "James Cameron"
+    },
+    {
+     "clue": "Leonardo DiCaprio finally won Best Actor for this film, in which he's mauled by a bear",
+     "answer": "The Revenant"
+    },
+    {
+     "clue": "This 2002 Best Picture winner, a jazz-age musical, was shot mostly in Toronto",
+     "answer": "Chicago"
+    },
+    {
+     "clue": "The actress with the most acting Oscars: four",
+     "answer": "Katharine Hepburn"
+    },
+    {
+     "clue": "The 2003 trilogy finale that tied the record with 11 Oscars",
+     "answer": "The Lord of the Rings: The Return of the King"
+    }
+   ]
+  },
+  {
+   "name": "Food & Drink",
+   "clues": [
+    {
+     "clue": "At a Quebec sugar shack, hot maple syrup poured on snow becomes this",
+     "answer": "Maple taffy"
+    },
+    {
+     "clue": "The layered no-bake bar named after a city in British Columbia",
+     "answer": "Nanaimo bar"
+    },
+    {
+     "clue": "This pasta's name is Italian for \"little worms\"",
+     "answer": "Vermicelli"
+    },
+    {
+     "clue": "The \"wasabi\" served at most sushi restaurants is mostly this, dyed green",
+     "answer": "Horseradish"
+    },
+    {
+     "clue": "The Italian cream cheese that gives tiramisu its richness",
+     "answer": "Mascarpone"
+    }
+   ]
+  },
+  {
+   "name": "Famous Firsts",
+   "clues": [
+    {
+     "clue": "In 1932 she became the first woman to fly solo across the Atlantic",
+     "answer": "Amelia Earhart"
+    },
+    {
+     "clue": "The first Canadian in space, in 1984",
+     "answer": "Marc Garneau"
+    },
+    {
+     "clue": "In 1922, a Toronto teenager became the first person treated with this hormone",
+     "answer": "Insulin"
+    },
+    {
+     "clue": "The first person to run a mile in under four minutes, in 1954",
+     "answer": "Roger Bannister"
+    },
+    {
+     "clue": "In 1911, this Norwegian became the first person to reach the South Pole",
+     "answer": "Roald Amundsen"
+    }
+   ]
+  },
+  {
+   "name": "Canadian Province Trivia",
+   "clues": [
+    {
+     "clue": "Canada's smallest province by area",
+     "answer": "Prince Edward Island"
+    },
+    {
+     "clue": "Its capital is Regina",
+     "answer": "Saskatchewan"
+    },
+    {
+     "clue": "This province's capital, Victoria, is on an island",
+     "answer": "British Columbia"
+    },
+    {
+     "clue": "Its licence plates call it \"Friendly\"",
+     "answer": "Manitoba"
+    },
+    {
+     "clue": "This province’s floral emblem is the pitcher plant, which eats insects",
+     "answer": "Newfoundland and Labrador"
+    }
+   ]
+  }
+ ],
+ "games": [
+  {
+   "name": "Game 1: Older",
+   "players": [
+    "Tiffany",
+    "Tony",
+    "Kathy"
+   ],
+   "rounds": [
+    [
+     "Oh, Canada!",
+     "Board Games",
+     "Potpourri",
+     "Ends with \"OO\"",
+     "Christmas Movies",
+     "Hockey Night"
+    ],
+    [
+     "Canadian Heritage Moments",
+     "Before & After",
+     "Prime Ministers",
+     "Sitcoms",
+     "Canadian Celebrities",
+     "Famous Canadian Scandals"
+    ]
+   ]
+  },
+  {
+   "name": "Game 2: Younger",
+   "players": [
+    "John",
+    "Sara",
+    "Michelle"
+   ],
+   "rounds": [
+    [
+     "Pixar",
+     "Potpourri (Game 2)",
+     "Ends with \"ING\"",
+     "Slogans & Jingles",
+     "ABBA",
+     "Snacks & Cereal"
+    ],
+    [
+     "Canadian Icons",
+     "Big Things",
+     "Lord of the Rings",
+     "Gen Z Slang",
+     "Who Did It?",
+     "Iconic Canadian Things"
+    ]
+   ]
+  },
+  {
+   "name": "Game 3: Plus-ones",
+   "players": [
+    "Ali",
+    "Ellen",
+    "Rylend",
+    "Tomas"
+   ],
+   "rounds": [
+    [
+     "Bruce Springsteen",
+     "Monty Python",
+     "Potpourri (Game 3)",
+     "Ends with \"ICE\"",
+     "Famous Dogs",
+     "The Beatles"
+    ],
+    [
+     "Movie Quotes",
+     "Anagrams",
+     "Sports",
+     "Middle-earth",
+     "Rhyme Time",
+     "Science-ish"
+    ]
+   ]
+  },
+  {
+   "name": "Tournament of Champions",
+   "players": [],
+   "rounds": [
+    [
+     "Canadian Music: Name the Song",
+     "Weird Christmas Traditions",
+     "Famous Duos",
+     "Ends with \"X\"",
+     "Geography",
+     "Potpourri (Tournament of Champions)"
+    ],
+    [
+     "Hick Family-isms",
+     "Name the Decade",
+     "Oscar Winners",
+     "Food & Drink",
+     "Famous Firsts",
+     "Canadian Province Trivia"
+    ]
+   ]
+  }
+ ],
+ "finals": [
+  {
+   "category": "Canadian History",
+   "clue": "In 1949 it became the last province to join Confederation",
+   "answer": "Newfoundland (and Labrador)"
+  },
+  {
+   "category": "The Planets",
+   "clue": "It's the only planet in our solar system not named after a Greek or Roman god",
+   "answer": "Earth"
+  },
+  {
+   "category": "The Oscars",
+   "clue": "Since 1980, it's the only film to win all of Best Picture, Director, Actor, Actress and Screenplay",
+   "answer": "The Silence of the Lambs"
+  },
+  {
+   "category": "Namesakes",
+   "clue": "This 18th-century English nobleman supposedly asked for meat between bread so he could keep gambling",
+   "answer": "The Earl of Sandwich"
+  },
+  {
+   "category": "Hockey History",
+   "clue": "The Original Six: Toronto, Montreal, Boston, Chicago, Detroit and this team",
+   "answer": "The New York Rangers"
+  },
+  {
+   "category": "Numbers",
+   "clue": "The only number whose letters are in alphabetical order when spelled out in English",
+   "answer": "Forty"
+  },
+  {
+   "category": "Art",
+   "clue": "He painted the Sistine Chapel ceiling between 1508 and 1512",
+   "answer": "Michelangelo"
+  },
+  {
+   "category": "Toronto",
+   "clue": "Sir Henry Pellatt finished this 98-room Gothic Revival mansion in 1914, then lost it to debt",
+   "answer": "Casa Loma"
+  },
+  {
+   "category": "Northern Ontario",
+   "clue": "Sudbury's Superstack, once the world's tallest chimney, was built by this mining company",
+   "answer": "Inco (International Nickel Company)"
+  },
+  {
+   "category": "Canadian Inventions",
+   "clue": "Patented by a Canadian in the early 1900s, it's the screwdriver with a square tip",
+   "answer": "The Robertson screwdriver"
+  },
+  {
+   "category": "Birds",
+   "clue": "Canadian Geographic named this bird, also called the whisky jack, Canada's national bird in 2016",
+   "answer": "The Canada jay (grey jay)"
+  },
+  {
+   "category": "Royalty",
+   "clue": "The only monarch of a sovereign state to reign longer than Queen Elizabeth II was this French king",
+   "answer": "Louis XIV"
+  },
+  {
+   "category": "Streets",
+   "clue": "Guinness long listed this Toronto road as the world's longest street",
+   "answer": "Yonge Street"
+  },
+  {
+   "category": "Christmas Advertising",
+   "clue": "In the 1930s this company helped make Santa's red suit the standard",
+   "answer": "Coca-Cola"
+  },
+  {
+   "category": "Coffee Break",
+   "clue": "The very first Tim Hortons opened in 1964 in this Ontario city",
+   "answer": "Hamilton"
+  },
+  {
+   "category": "Canadian Inventions",
+   "clue": "Quebec farmer Arthur Sicard invented this winter machine in 1925",
+   "answer": "The snowblower"
+  },
+  {
+   "category": "Canadian Songwriters",
+   "clue": "Leonard Cohen's 1984 song, barely noticed on release, later became one of the most covered songs ever",
+   "answer": "Hallelujah"
+  },
+  {
+   "category": "Made in Toronto",
+   "clue": "In 1909, a Toronto alley owner invented a five-pin version of this game for customers short on time",
+   "answer": "Bowling"
+  },
+  {
+   "category": "Pizza",
+   "clue": "Hawaiian pizza was invented in 1962 by a Greek immigrant in this Ontario town",
+   "answer": "Chatham"
+  },
+  {
+   "category": "Confederation",
+   "clue": "On July 1, 1867, Canada had four provinces: Ontario, Quebec, Nova Scotia and this one",
+   "answer": "New Brunswick"
+  },
+  {
+   "category": "Flags",
+   "clue": "It's the only country whose national flag isn't a rectangle",
+   "answer": "Nepal"
+  }
+ ]
+}

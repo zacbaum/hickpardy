@@ -33,3 +33,19 @@ test('pack problems are reported', () => {
   assert.throws(() => normalizePack({ ...pack, categories: [cat('A'), { name: 'A', clues: [] }] }), /Two categories[\s\S]*needs 5/);
   assert.throws(() => normalizePack({ ...pack, games: [{ name: 'G', rounds: [['Z']] }] }), /unknown category "Z"/);
 });
+
+test('labels show on the board; the real Hickpardy pack is valid and complete', async () => {
+  const { readFileSync } = await import('node:fs');
+  const real = JSON.parse(readFileSync(new URL('../games/hickpardy-2026.json', import.meta.url), 'utf8'));
+  const p = normalizePack(real);
+  assert.equal(p.games.length, 4);
+  for (const g of p.games) {
+    const built = buildGame(p, g.rounds, g.name);
+    newState(built); // throws if anything is malformed
+    assert.deepEqual(built.rounds.map((r) => r.categories.length), [6, 6]);
+  }
+  const g3 = buildGame(p, p.games[2].rounds);
+  assert.ok(g3.rounds[0].categories.some((c) => c.name === 'Potpourri'), 'board shows the plain label');
+  assert.deepEqual(p.games[0].players, ['Tiffany', 'Tony', 'Kathy']);
+  assert.ok(p.finals.length >= 20);
+});

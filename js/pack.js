@@ -8,12 +8,15 @@
  *   "values": [[200, 400, 600, 800, 1000], [400, 800, 1200, 1600, 2000]],
  *   "dailyDoubles": [1, 2],
  *   "categories": [{ "name": "ABBA", "clues": [{ "clue": "...", "answer": "..." }, ...] }],
- *   "games": [{ "name": "Game 1", "rounds": [["ABBA", ...], [...]] }],
+ *   "games": [{ "name": "Game 1", "players": ["Ann", "Bob"], "rounds": [["ABBA", ...], [...]] }],
  *   "finals": [{ "category": "...", "clue": "...", "answer": "..." }]
  * }
  *
  * Clues are listed easiest first; their dollar values come from the round
  * they are played in, so any category can go in any round.
+ * Category names must be unique; an optional "label" is what the board shows
+ * (e.g. several "Potpourri" categories). A game's optional "players" are shown
+ * on the setup screen and pre-added in real-buzzer mode.
  */
 
 export const isPack = (raw) => !!raw && Array.isArray(raw.categories);
@@ -54,7 +57,7 @@ export function buildGame(pack, rounds, gameName = '') {
       categories: names.map((n) => {
         const c = byName.get(n);
         const values = pack.values[r] || pack.values[pack.values.length - 1];
-        return { name: c.name, clues: values.map((value, i) => ({ value, clue: c.clues[i].clue, answer: c.clues[i].answer })) };
+        return { name: c.label || c.name, clues: values.map((value, i) => ({ value, clue: c.clues[i].clue, answer: c.clues[i].answer })) };
       }),
     })),
     ...(pack.finals?.length ? { finals: pack.finals } : {}),

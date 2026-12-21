@@ -224,3 +224,5 @@ body.host { overflow-x: hidden; }
 body.buzzmode .score { padding: .3em 1em; }
 body.buzzmode .score .pname { font-size: min(1.8vw, 2.6vh); }
 body.buzzmode .score .pval { font-size: min(3.4vw, 5vh); }
+.qm-warn { color: #ff8a8a; font-size: .85em; align-self: center; margin-right: 1em; }
+body.host main { padding-top: 1vh; }

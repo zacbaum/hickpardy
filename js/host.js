@@ -342,7 +342,9 @@ function controls(buttons, v) {
     <button data-toggle="timers" title="Timers" class="${s.timers ? '' : 'off'}">⏱</button>
     <button data-toggle="christmas" title="Christmas theme" class="${s.christmas ? '' : 'off'}">🎄</button>
   </span>`;
-  return `<div class="controls">${buttons.map(([act, label]) => `<button data-act="${act}">${label}</button>`).join('')}${toggles}</div>`;
+  // The top bar is gone during play, so flag a missing quizmaster phone down here.
+  const noQm = v.phase !== 'lobby' && !qmNames().length ? '<span class="qm-warn">⚠ No quizmaster phone connected</span>' : '';
+  return `<div class="controls">${noQm}${buttons.map(([act, label]) => `<button data-act="${act}">${label}</button>`).join('')}${toggles}</div>`;
 }
 
 function render(anim = null) {
@@ -350,7 +352,7 @@ function render(anim = null) {
   const v = publicView(state);
   updateTimerBar(timerEl, v.timer);
   const joinUrl = new URL(`./?room=${code}`, location.href).href;
-  const header = `<header><span>${esc(v.title)}</span><span>${esc(v.phase === 'lobby' ? '' : v.phase.startsWith('final') || v.phase === 'over' ? v.finalName : v.roundName)}</span><span class="room">Room <b>${code}</b>${qmNames().length ? ` · QM: ${esc(qmNames().join(', '))}` : ' · no quizmaster phone'}</span></header>`;
+  const header = v.phase !== 'lobby' ? '' : `<header><span>${esc(v.title)}</span><span>${esc(v.phase === 'lobby' ? '' : v.phase.startsWith('final') || v.phase === 'over' ? v.finalName : v.roundName)}</span><span class="room">Room <b>${code}</b>${qmNames().length ? ` · QM: ${esc(qmNames().join(', '))}` : ' · no quizmaster phone'}</span></header>`;
   let body = '';
   let ctl = [];
   const cur = v.current;
@@ -380,7 +382,7 @@ function render(anim = null) {
         ${v.board.map((c) => `<div class="cat">${esc(c.name)}</div>`).join('')}
         ${boardRows(v)}
       </div></div>
-      <p class="hint">${v.roundComplete ? 'Round complete!' : `<b>${esc(nameOf(v.chooser))}</b> picks the next clue`}</p>`;
+      <p class="hint">${esc(v.roundName)} · ${v.roundComplete ? 'Round complete!' : `<b>${esc(nameOf(v.chooser))}</b> picks the next clue`}</p>`;
       ctl = [['nextRound', v.round + 1 < v.roundCount ? 'Next round →' : v.hasFinal ? `${v.finalName} →` : 'End game']];
       break;
 

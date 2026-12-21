@@ -341,6 +341,7 @@ function controls(buttons, v) {
     <button data-toggle="sound" title="Sound">${s.sound ? '🔊' : '🔇'}</button>
     <button data-toggle="timers" title="Timers" class="${s.timers ? '' : 'off'}">⏱</button>
     <button data-toggle="christmas" title="Christmas theme" class="${s.christmas ? '' : 'off'}">🎄</button>
+    <button data-act="exitGame" class="exit" title="End this game now and go back to setup">✕ Exit game</button>
   </span>`;
   // The top bar is gone during play, so flag a missing quizmaster phone down here.
   const noQm = v.phase !== 'lobby' && !qmNames().length ? '<span class="qm-warn">⚠ No quizmaster phone connected</span>' : '';
@@ -479,6 +480,16 @@ function boardRows(v) {
   return html;
 }
 
+/** Kill the current game: send every phone back to its join screen, forget the save, back to setup. */
+function exitGame() {
+  for (const conn of conns.keys()) {
+    try { if (conn.open) conn.send({ t: 'reject', reason: 'The quizmaster ended that game. Join the next one with its new room code.' }); } catch { /* already gone */ }
+  }
+  state = null; // stops the "leave site?" prompt
+  localStorage.removeItem(SAVE_KEY);
+  setTimeout(() => location.reload(), 300); // give the messages a moment to go out
+}
+
 /* ---------------- input ---------------- */
 
 const ACT = {
@@ -513,8 +524,8 @@ app.addEventListener('click', (e) => {
     const p = state.players.find((x) => x.id === t.dataset.score);
     const val = prompt(`Set score for ${p.name}:`, p.score);
     if (val !== null && Number.isInteger(Number(val))) dispatch({ type: 'setScore', id: p.id, score: Number(val) });
-  } else if (t.dataset.act === 'newGame') {
-    if (confirm('End this game and set up a new one?')) { localStorage.removeItem(SAVE_KEY); location.reload(); }
+  } else if (t.dataset.act === 'newGame' || t.dataset.act === 'exitGame') {
+    if (confirm('End this game and go back to setup? Scores for this game will be lost.')) exitGame();
   } else if (t.dataset.act?.startsWith('buzz:')) {
     dispatch({ type: 'buzz', id: t.dataset.act.slice(5) });
   } else if (t.dataset.act === 'finalPrev' || t.dataset.act === 'finalNext') {

@@ -47,6 +47,6 @@ test('labels show on the board; the real Hickpardy pack is valid and complete', 
   const g3 = buildGame(p, p.games[2].rounds);
   assert.ok(g3.rounds[0].categories.some((c) => c.name === 'Potpourri'), 'board shows the plain label');
   assert.deepEqual(p.games[0].players, ['Tiffany', 'Tony', 'Kathy', 'Ali']);
-  assert.ok(p.finals.length >= 18);
+  assert.ok(p.finals.length >= 20);
   assert.ok(p.finals.every((f) => f.clue && f.answer), 'no blank finals');
 });

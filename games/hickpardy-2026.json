@@ -1344,6 +1344,11 @@
    "answer": "Earth"
   },
   {
+   "category": "World Capitals",
+   "clue": "It’s the only national capital that borders two other countries",
+   "answer": "Bratislava"
+  },
+  {
    "category": "Namesakes",
    "clue": "This 18th-century English nobleman supposedly asked for meat between bread so he could keep gambling",
    "answer": "The Earl of Sandwich"
@@ -1364,6 +1369,11 @@
    "answer": "Michelangelo"
   },
   {
+   "category": "Word Origins",
+   "clue": "This word for sudden fear comes from a goat-legged Greek god who startled travellers",
+   "answer": "Panic"
+  },
+  {
    "category": "Northern Ontario",
    "clue": "Sudbury's Superstack, once the world's tallest chimney, was built by this mining company",
    "answer": "Inco (International Nickel Company)"
@@ -1372,6 +1382,11 @@
    "category": "Canadian Inventions",
    "clue": "Patented by a Canadian in the early 1900s, it's the screwdriver with a square tip",
    "answer": "The Robertson screwdriver"
+  },
+  {
+   "category": "Literature",
+   "clue": "Published in 1818, this novel is subtitled “The Modern Prometheus”",
+   "answer": "Frankenstein"
   },
   {
    "category": "Royalty",
@@ -1404,9 +1419,9 @@
    "answer": "Hallelujah"
   },
   {
-   "category": "Made in Toronto",
-   "clue": "In 1909, a Toronto alley owner invented a five-pin version of this game for customers short on time",
-   "answer": "Bowling"
+   "category": "Food Origins",
+   "clue": "This sauce may be named for Mahón, a Menorcan port the French captured in 1756",
+   "answer": "Mayonnaise"
   },
   {
    "category": "Pizza",
@@ -1422,6 +1437,26 @@
    "category": "Flags",
    "clue": "It's the only country whose national flag isn't a rectangle",
    "answer": "Nepal"
+  },
+  {
+   "category": "Space",
+   "clue": "Of the 12 men who walked on the Moon, he was the last to step off it, in 1972",
+   "answer": "Eugene Cernan"
+  },
+  {
+   "category": "Inventions",
+   "clue": "Percy Spencer came up with this appliance after a radar part melted the candy bar in his pocket",
+   "answer": "The microwave oven"
+  },
+  {
+   "category": "History",
+   "clue": "The shortest war on record, under 40 minutes in 1896, was between Britain and this island sultanate",
+   "answer": "Zanzibar"
+  },
+  {
+   "category": "Christmas Carols",
+   "clue": "“Silent Night” was first performed on Christmas Eve 1818 in this country",
+   "answer": "Austria"
   }
  ]
 }
